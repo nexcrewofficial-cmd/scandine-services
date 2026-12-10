@@ -4,19 +4,18 @@ import { flattenUpdate } from "../../../shared/utils/update.util.js";
 import { FilterQuery } from "mongoose";
 import { PromoCodeModel, IPromoCodeDocument } from "./promo.model.js";
 import { AppError, errorMessage } from "../../../shared/constants/messages.constant.js";
-import { PromoStatus, DiscountType, PromoQueryFilters, PaginatedResult } from "@scan-and-dine/shared-types";
+import { PromoStatus, DiscountType, PromoQueryFilters, ListResult } from "@scan-and-dine/shared-types";
 import {
   parsePaginationQuery,
   escapeRegex,
-  buildPaginationMeta,
 } from "../../../shared/utils/query.util.js";
 
 export class PromoService {
   static async list(
     venueId: string,
     rawQuery: PromoQueryFilters = {}
-  ): Promise<PaginatedResult<IPromoCodeDocument>> {
-    const { page, limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
+  ): Promise<ListResult<"promos", IPromoCodeDocument>> {
+    const { limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
       createdAt: -1,
     });
 
@@ -43,9 +42,11 @@ export class PromoService {
     }
 
     const data = await mQuery;
-    const meta = buildPaginationMeta(total, data.length, page, hasPaging ? limit : total || 1);
 
-    return { data, meta };
+    return {
+      promos: data,
+      totalCount: total,
+    };
   }
 
   static async validateAndApply(venueId: string, code: string, orderTotal: number) {

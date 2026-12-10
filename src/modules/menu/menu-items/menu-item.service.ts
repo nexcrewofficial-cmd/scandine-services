@@ -9,14 +9,13 @@ import { AppError, errorMessage } from "../../../shared/constants/messages.const
 import {
   StationTag,
   MenuItemQueryFilters,
-  PaginatedResult,
+  ListResult,
 } from "@scan-and-dine/shared-types";
 import { publishEvent, EventChannels } from "@scan-and-dine/event-bus";
 import {
   parsePaginationQuery,
   parseBooleanFilter,
   escapeRegex,
-  buildPaginationMeta,
 } from "../../../shared/utils/query.util.js";
 
 export class MenuItemService {
@@ -50,14 +49,15 @@ export class MenuItemService {
       },
       categories,
       items,
+      totalCount: items.length,
     };
   }
 
   static async listItems(
     venueId: string,
     rawQuery: MenuItemQueryFilters = {}
-  ): Promise<PaginatedResult<IMenuItemDocument>> {
-    const { page, limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
+  ): Promise<ListResult<"products", IMenuItemDocument>> {
+    const { limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
       name: 1,
     });
 
@@ -104,9 +104,11 @@ export class MenuItemService {
     }
 
     const data = await mQuery;
-    const meta = buildPaginationMeta(total, data.length, page, hasPaging ? limit : total || 1);
 
-    return { data, meta };
+    return {
+      products: data,
+      totalCount: total,
+    };
   }
 
   static async getItemById(venueId: string, itemId: string): Promise<IMenuItemDocument> {

@@ -5,11 +5,11 @@ import { asyncHandler, responseUtils, successMessage } from "../../../shared/mid
 export class CategoryController {
   static list = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const { data, meta } = await CategoryService.listCategories(venueId, req.query);
-    return responseUtils.list(res, {
-      key: "categories",
+    const data = await CategoryService.listCategories(venueId, req.query);
+    return responseUtils.success(res, {
       data,
-      meta,
+      message: successMessage.fetched("Categories"),
+      status: 200,
     });
   });
 

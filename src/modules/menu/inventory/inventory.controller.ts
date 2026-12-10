@@ -5,11 +5,11 @@ import { asyncHandler, responseUtils, successMessage } from "../../../shared/mid
 export class InventoryController {
   static list = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const { data, meta } = await InventoryService.list(venueId, req.query);
-    return responseUtils.list(res, {
-      key: "inventory",
+    const data = await InventoryService.list(venueId, req.query);
+    return responseUtils.success(res, {
       data,
-      meta,
+      message: successMessage.fetched("Inventory"),
+      status: 200,
     });
   });
 

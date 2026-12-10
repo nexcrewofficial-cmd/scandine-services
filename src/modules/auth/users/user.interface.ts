@@ -33,8 +33,34 @@ export interface IUser {
   language?: string;
   theme?: 'LIGHT' | 'DARK' | 'SYSTEM';
   isActive: boolean;
+  isDelete: boolean;
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date | null;
   createdBy?: string;
 }
+
+export interface StaffCreationResponse {
+  venueId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string | null;
+  gender: Gender | null;
+  role: UserRole;
+}
+
+export interface StaffDetailResponse extends StaffCreationResponse {
+  _id: string;
+  customPermissions: string[];
+  employmentType: EmploymentType;
+  hourlyRate: number;
+  language: string;
+  theme: NonNullable<IUser["theme"]>;
+  isActive: boolean;
+}
+
+export type UpdateStaffInput = Partial<Pick<IUser,
+  "firstName" | "lastName" | "email" | "phoneNumber" | "gender" | "role" |
+  "customPermissions" | "employmentType" | "hourlyRate" | "language" | "theme"
+>>;

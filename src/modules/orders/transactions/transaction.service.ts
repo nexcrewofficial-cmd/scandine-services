@@ -8,20 +8,19 @@ import {
   TransactionStatus,
   PaymentStatus,
   TransactionQueryFilters,
-  PaginatedResult,
+  ListResult,
 } from "@scan-and-dine/shared-types";
 import {
   parsePaginationQuery,
   escapeRegex,
-  buildPaginationMeta,
 } from "../../../shared/utils/query.util.js";
 
 export class TransactionService {
   static async list(
     venueId: string,
     rawQuery: TransactionQueryFilters = {}
-  ): Promise<PaginatedResult<ITransactionDocument>> {
-    const { page, limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
+  ): Promise<ListResult<"transactions", ITransactionDocument>> {
+    const { limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
       createdAt: -1,
     });
 
@@ -84,9 +83,11 @@ export class TransactionService {
     }
 
     const data = await mQuery;
-    const meta = buildPaginationMeta(total, data.length, page, hasPaging ? limit : total || 1);
 
-    return { data, meta };
+    return {
+      transactions: data,
+      totalCount: total,
+    };
   }
 
   static async refundTransaction(

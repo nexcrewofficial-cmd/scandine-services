@@ -5,11 +5,11 @@ import { asyncHandler, responseUtils, successMessage } from "../../../shared/mid
 export class PromoController {
   static list = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const { data, meta } = await PromoService.list(venueId, req.query);
-    return responseUtils.list(res, {
-      key: "promos",
+    const data = await PromoService.list(venueId, req.query);
+    return responseUtils.success(res, {
       data,
-      meta,
+      message: successMessage.fetched("Promos"),
+      status: 200,
     });
   });
 

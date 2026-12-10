@@ -14,11 +14,11 @@ export class MenuItemController {
 
   static list = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const { data, meta } = await MenuItemService.listItems(venueId, req.query);
-    return responseUtils.list(res, {
-      key: "products",
+    const data = await MenuItemService.listItems(venueId, req.query);
+    return responseUtils.success(res, {
       data,
-      meta,
+      message: successMessage.fetched("Menu items"),
+      status: 200,
     });
   });
 

@@ -49,7 +49,9 @@
    - Every controller method must be wrapped in `errorWrapper`.
    - Controllers never perform database queries directly.
 3. **Standardized Response Envelope (`responseUtils`)**:
-   - Always return responses via `responseUtils.success(res, { data, message, status, meta })`.
+   - Always return responses via `responseUtils.success(res, { data, message, status })`.
+   - List services build the named item array and `totalCount` inside `data`. Controllers pass the service result directly without a `key` option or response mapping.
+   - `totalCount` is the database total for the current filters before request pagination. Use the same filters for items and counting. Never return `page`, `limit`, `totalPages`, `meta`, or pagination metadata in list responses.
 4. **Zero Hardcoded Messages Rule (`messages.constant.ts`)**:
    - Always call reusable message builders passing the field/entity name first:
      - `errorMessage.notFound("Order")` ➔ `"Order not found"`
@@ -115,3 +117,9 @@ Before concluding any turn:
 1. **TypeScript Build Verification**: Run `npm run build` or `npx tsc --noEmit` to confirm zero compiler errors.
 2. **API Spec Sync**: When adding or updating endpoints, update `src/docs/openapi.json` and run `npm run postman:gen`.
 3. **No Unintended Changes**: Do not touch unrequested files, schemas, or dependencies.
+
+### Focused API Testing After a Feature Fix
+
+- Identify the affected HTTP method and route from the Express routers. When the user asks to check only that API, keep HTTP testing to that endpoint or the specified module. Include a dependent endpoint only when the requested verification requires it, and explain why.
+- Describe the concrete cases in the handoff. Include the original bug as a regression case, an expected success case, and relevant failure cases such as invalid input or missing permission. For mutations, check the resulting state when practical, including that rejected requests leave it unchanged.
+- Use existing tests or send requests to an isolated test instance with disposable data. Report the method and route, each case, its expected and actual result, and whether it passed, failed, or was not run. If the test environment is unavailable, list the cases and the blocker without marking them as passed.

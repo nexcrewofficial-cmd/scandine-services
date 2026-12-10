@@ -6,8 +6,9 @@ export class WaiterController {
   static getFloorMap = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
     const data = await WaiterService.getLiveFloorMap(venueId);
-    return responseUtils.list(res, {
-      key: "tables",
+    return responseUtils.success(res, {
+      message: successMessage.fetched("tables"),
+      status: 200,
       data,
     });
   });
@@ -15,8 +16,9 @@ export class WaiterController {
   static getMenu = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
     const data = await WaiterService.getWaiterMenu(venueId);
-    return responseUtils.list(res, {
-      key: "products",
+    return responseUtils.success(res, {
+      message: successMessage.fetched("products"),
+      status: 200,
       data,
     });
   });
@@ -59,8 +61,9 @@ export class WaiterController {
   static getPayLaterQueue = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
     const data = await WaiterService.getPayLaterQueue(venueId);
-    return responseUtils.list(res, {
-      key: "orders",
+    return responseUtils.success(res, {
+      message: successMessage.fetched("orders"),
+      status: 200,
       data,
     });
   });

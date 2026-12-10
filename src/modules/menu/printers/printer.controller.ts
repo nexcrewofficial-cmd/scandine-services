@@ -5,11 +5,11 @@ import { asyncHandler, responseUtils, successMessage } from "../../../shared/mid
 export class PrinterController {
   static list = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const { data, meta } = await PrinterService.list(venueId, req.query);
-    return responseUtils.list(res, {
-      key: "printers",
+    const data = await PrinterService.list(venueId, req.query);
+    return responseUtils.success(res, {
       data,
-      meta,
+      message: successMessage.fetched("Printers"),
+      status: 200,
     });
   });
 

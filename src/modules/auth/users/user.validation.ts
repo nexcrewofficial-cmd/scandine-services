@@ -1,19 +1,42 @@
 import { z } from "zod";
-import { EmploymentType } from "@scan-and-dine/shared-types";
+import { EmploymentType, Gender } from "@scan-and-dine/shared-types";
+import { errorMessage } from "../../../shared/constants/messages.constant.js";
+import { createPinSchema } from "../../../shared/validation/pin.validation.js";
 
 import { assignableStaffRoles } from "./user.authorization.js";
+
+const omitEmptyOptionalValue = (value: unknown): unknown =>
+  value === null || (typeof value === "string" && value.trim() === "") ? undefined : value;
 
 export const createStaffSchema = z.object({
   firstName: z.string().min(1, "First name is required"),
   lastName: z.string().min(1, "Last name is required"),
   email: z.string().email("Invalid email address"),
   phoneNumber: z.string().optional(),
+  gender: z.preprocess(omitEmptyOptionalValue, z.nativeEnum(Gender).optional()),
   password: z.string().min(6).optional(),
-  pinCode: z.string().length(4, "PIN must be exactly 4 digits"),
-  role: z.enum(assignableStaffRoles),
+  pinCode: createPinSchema(),
+  role: z.enum(assignableStaffRoles, {
+    errorMap: () => ({ message: errorMessage.invalidEnum("role") }),
+  }),
   employeeId: z.string().optional(),
-  hourlyRate: z.number().min(0).optional(),
-  employmentType: z.nativeEnum(EmploymentType).optional(),
+  hourlyRate: z.preprocess(omitEmptyOptionalValue, z.number().min(0).optional()),
+  employmentType: z.preprocess(omitEmptyOptionalValue, z.nativeEnum(EmploymentType).optional()),
 });
 
-export const updateStaffSchema = createStaffSchema.partial();
+export const updateStaffSchema = createStaffSchema.pick({
+  firstName: true,
+  lastName: true,
+  email: true,
+  phoneNumber: true,
+  gender: true,
+  role: true,
+  employmentType: true,
+  hourlyRate: true,
+}).extend({
+  customPermissions: z.array(z.string()),
+  language: z.string().min(1, errorMessage.isRequired("Language")),
+  theme: z.enum(["LIGHT", "DARK", "SYSTEM"], {
+    errorMap: () => ({ message: errorMessage.invalidEnum("theme") }),
+  }),
+}).partial().strict();

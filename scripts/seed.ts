@@ -59,7 +59,7 @@ async function seed() {
       email: 'admin@pizzapalace.com',
       password: 'AdminPassword123!',
       role: UserRole.VENUE_ADMIN,
-      pinCode: '9999',
+      pinCode: "999999",
       employeeId: 'ADM-001',
     },
     {
@@ -68,7 +68,7 @@ async function seed() {
       email: 'manager@pizzapalace.com',
       password: 'ManagerPassword123!',
       role: UserRole.MANAGER,
-      pinCode: '1111',
+      pinCode: "111111",
       employeeId: 'MGR-001',
     },
     {
@@ -77,7 +77,7 @@ async function seed() {
       email: 'waiter@pizzapalace.com',
       password: 'StaffPassword123!',
       role: UserRole.WAITER,
-      pinCode: '2222',
+      pinCode: "222222",
       employeeId: 'WTR-001',
     },
     {
@@ -86,7 +86,7 @@ async function seed() {
       email: 'kitchen@pizzapalace.com',
       password: 'StaffPassword123!',
       role: UserRole.KITCHEN_STAFF,
-      pinCode: '3333',
+      pinCode: "333333",
       employeeId: 'KIT-001',
     },
     {
@@ -95,7 +95,7 @@ async function seed() {
       email: 'cashier@pizzapalace.com',
       password: 'StaffPassword123!',
       role: UserRole.CASHIER,
-      pinCode: '4444',
+      pinCode: "444444",
       employeeId: 'CSH-001',
     },
   ];
@@ -141,10 +141,10 @@ async function seed() {
   console.log('-------------------------------------------------------------');
   console.log('2. Staff PIN Login (/api/v1/auth/staff/login):');
   console.log(`   Venue ID: ${venueId.toString()}`);
-  console.log('   Manager : PIN 1111  (manager@pizzapalace.com)');
-  console.log('   Waiter  : PIN 2222  (waiter@pizzapalace.com)');
-  console.log('   Kitchen : PIN 3333  (kitchen@pizzapalace.com)');
-  console.log('   Cashier : PIN 4444  (cashier@pizzapalace.com)');
+  console.log("   Manager : PIN 111111  (manager@pizzapalace.com)");
+  console.log("   Waiter  : PIN 222222  (waiter@pizzapalace.com)");
+  console.log("   Kitchen : PIN 333333  (kitchen@pizzapalace.com)");
+  console.log("   Cashier : PIN 444444  (cashier@pizzapalace.com)");
   console.log('=============================================================\n');
 
   await mongoose.disconnect();

@@ -27,11 +27,11 @@ export class ShiftController {
 
   static listShifts = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const { data, meta } = await ShiftService.listShifts(venueId, req.query);
-    return responseUtils.list(res, {
-      key: "shifts",
+    const data = await ShiftService.listShifts(venueId, req.query);
+    return responseUtils.success(res, {
       data,
-      meta,
+      message: successMessage.fetched("Shifts"),
+      status: 200,
     });
   });
 }

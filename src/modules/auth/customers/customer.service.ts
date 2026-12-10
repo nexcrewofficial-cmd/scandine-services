@@ -1,5 +1,5 @@
 import { CustomerModel, ICustomerDocument } from './customer.model.js';
-import { DeviceAuthDTO } from '@scan-and-dine/shared-types';
+import { DeviceAuthDTO, ListResult } from "@scan-and-dine/shared-types";
 
 export class CustomerService {
   static async registerOrGetDevice(dto: DeviceAuthDTO): Promise<ICustomerDocument> {
@@ -19,8 +19,9 @@ export class CustomerService {
     return customer;
   }
 
-  static async getFavorites(deviceUUID: string): Promise<string[]> {
+  static async getFavorites(deviceUUID: string): Promise<ListResult<"favorites", string>> {
     const customer = await CustomerModel.findOne({ deviceUUID });
-    return customer?.favoriteItemIds || [];
+    const favorites = customer?.favoriteItemIds || [];
+    return { favorites, totalCount: favorites.length };
   }
 }

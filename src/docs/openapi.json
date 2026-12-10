@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Scan & Dine API Contract",
-    "description": "Unified OpenAPI Specification for Scan & Dine SaaS Platform. Bridges TypeScript microservices with web frontends, Flutter mobile apps, and kitchen KDS.",
+    "description": "Unified OpenAPI Specification for Scan & Dine SaaS Platform. Bridges TypeScript microservices with web frontends, Flutter mobile apps, and kitchen KDS. Error responses contain success: false and message, with data included only when supplied. Validation errors return HTTP 400 with message: Input validation failed. List responses contain named collections and totalCount inside data. List services return a named item array and totalCount for the current database filters. Page, limit, totalPages and pagination metadata are never returned. Request pagination still limits the item array without changing the filtered totalCount.",
     "version": "1.0.0"
   },
   "servers": [
@@ -13,6 +13,16 @@
   ],
   "components": {
     "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["success", "message"],
+        "properties": {
+          "success": { "type": "boolean", "enum": [false] },
+          "message": { "type": "string" },
+          "data": { "description": "Optional error data, included only when supplied.", "nullable": true }
+        }
+      },
       "createTable": {
         "type": "object",
         "additionalProperties": false,
@@ -1101,16 +1111,193 @@
     "/api/v1/admin/tables": {
       "get": {
         "summary": "List venue tables",
-        "tags": ["Table Management"],
-        "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
-        "responses": { "200": { "description": "Venue tables" } }
+        "tags": [
+          "Table Management"
+        ],
+        "security": [
+          {
+            "BearerAuth": [],
+            "VenueIdHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Venue tables are returned in data.tables, with data.totalCount. No meta object or top-level totalCount.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Tables fetched successfully"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "tables",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "tables": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "required": [
+                              "_id",
+                              "venueId",
+                              "tableNumber",
+                              "capacity",
+                              "isActive",
+                              "slug"
+                            ],
+                            "properties": {
+                              "_id": {
+                                "type": "string",
+                                "example": "6b13c87d32ed3c18cd787a27"
+                              },
+                              "venueId": {
+                                "type": "string",
+                                "example": "6af85b85b05ddacf37f8875a"
+                              },
+                              "tableNumber": {
+                                "type": "string",
+                                "example": "table001"
+                              },
+                              "capacity": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "example": 6
+                              },
+                              "isActive": {
+                                "type": "boolean",
+                                "example": true
+                              },
+                              "slug": {
+                                "type": "string",
+                                "readOnly": true,
+                                "example": "table001",
+                                "description": "Automatically generated from tableNumber using lowercase words separated by hyphens. Unique within the venue; preserved when a table is renamed."
+                              }
+                            }
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "example": 3
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
       },
       "post": {
         "summary": "Create venue table",
-        "tags": ["Table Management"],
-        "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/createTable" } } } },
-        "responses": { "201": { "description": "Table created" }, "400": { "description": "Invalid input" }, "409": { "description": "Duplicate table number" } }
+        "tags": [
+          "Table Management"
+        ],
+        "security": [
+          {
+            "BearerAuth": [],
+            "VenueIdHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/createTable"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Table created with an automatically generated slug. The model defaults isDelete to false; internal fields are omitted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Table created successfully"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "_id",
+                        "tableNumber",
+                        "capacity",
+                        "isActive",
+                        "slug"
+                      ],
+                      "properties": {
+                        "_id": {
+                          "type": "string",
+                          "example": "6b13c87d32ed3c18cd787a27"
+                        },
+                        "tableNumber": {
+                          "type": "string",
+                          "example": "table001"
+                        },
+                        "capacity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "example": 6
+                        },
+                        "isActive": {
+                          "type": "boolean",
+                          "example": true
+                        },
+                        "slug": {
+                          "type": "string",
+                          "readOnly": true,
+                          "example": "table001",
+                          "description": "Automatically generated from tableNumber using lowercase words separated by hyphens. Unique within the venue; preserved when a table is renamed."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "409": {
+            "description": "Duplicate table number"
+          }
+        }
       }
     },
     "/api/v1/admin/tables/{id}": {
@@ -1817,7 +2004,7 @@
                 "required": ["venueId", "pinCode"],
                 "properties": {
                   "venueId": { "type": "string", "example": "6af35497ae8e876a3604381d" },
-                  "pinCode": { "type": "string", "example": "2222" }
+                  "pinCode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[0-9]{6}$", "example": "222222" }
                 }
               }
             }
@@ -1825,7 +2012,7 @@
         },
         "responses": {
           "200": { "description": "Staff JWT session" },
-          "401": { "description": "Invalid 4-digit PIN" }
+          "401": { "description": "Invalid 6-digit PIN" }
         }
       }
     },
@@ -1892,7 +2079,48 @@
         "tags": ["Customer Web"],
         "security": [{ "DeviceUUIDHeader": [] }],
         "responses": {
-          "200": { "description": "List of favorite item IDs" }
+          "200": {
+            "description": "List of favorite item IDs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "favorites",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "favorites": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -1910,7 +2138,47 @@
         ],
         "responses": {
           "200": {
-            "description": "List of staff members"
+            "description": "List of venue staff only: MANAGER, CASHIER, WAITER and KITCHEN_STAFF. VENUE_ADMIN and SUPER_ADMIN are excluded from both records and counts, even when requested through a role filter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "staff",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "staff": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                }
+              }
+            }
           },
           "403": {
             "description": "Caller or target role is not authorized"
@@ -1958,15 +2226,22 @@
                   "phoneNumber": {
                     "type": "string"
                   },
+                  "gender": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Optional. No default is assigned; omitted, null or blank values leave gender unset.",
+                    "enum": ["MALE", "FEMALE", "OTHER", "PREFER_NOT_TO_SAY"]
+                  },
                   "password": {
                     "type": "string",
                     "minLength": 6
                   },
                   "pinCode": {
                     "type": "string",
-                    "minLength": 4,
-                    "maxLength": 4,
-                    "example": "5678"
+                    "minLength": 6,
+                    "maxLength": 6,
+                    "pattern": "^[0-9]{6}$",
+                    "example": "567890"
                   },
                   "role": {
                     "type": "string",
@@ -1981,11 +2256,17 @@
                     "type": "string"
                   },
                   "hourlyRate": {
+                    "description": "Optional. Omitted, null or blank values are treated as absent. Otherwise send a non-negative JSON number.",
+                    "nullable": true,
                     "type": "number",
-                    "minimum": 0
+                    "minimum": 0,
+                    "example": 150
                   },
                   "employmentType": {
+                    "description": "Optional. Omitted, null or blank values are treated as absent. Otherwise send a supported employment type.",
+                    "nullable": true,
                     "type": "string",
+                    "example": "FULL_TIME",
                     "enum": [
                       "FULL_TIME",
                       "PART_TIME",
@@ -1999,7 +2280,85 @@
         },
         "responses": {
           "201": {
-            "description": "Staff member onboarded"
+            "description": "Staff member onboarded. Only the listed profile fields are returned. Missing gender and phoneNumber are null; the stored isDelete flag defaults to false.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Staff member created successfully"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "venueId",
+                        "firstName",
+                        "lastName",
+                        "email",
+                        "phoneNumber",
+                        "gender",
+                        "role"
+                      ],
+                      "properties": {
+                        "venueId": {
+                          "type": "string",
+                          "example": "6af85b85b05ddacf37f8875a"
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "example": "moosa"
+                        },
+                        "lastName": {
+                          "type": "string",
+                          "example": "sahad"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email",
+                          "example": "moosa@ceyrox.com"
+                        },
+                        "phoneNumber": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "2222222222"
+                        },
+                        "gender": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "MALE",
+                            "FEMALE",
+                            "OTHER",
+                            "PREFER_NOT_TO_SAY"
+                          ]
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "MANAGER",
+                            "CASHIER",
+                            "WAITER",
+                            "KITCHEN_STAFF"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid staff data or unsupported role"
@@ -2028,17 +2387,158 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Staff record ID. Replace the placeholder with an actual 24-character hexadecimal ObjectId.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$",
+              "example": "6b13ec240a9c49574b1ca923"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "Staff member data"
+            "description": "Staff member data, restricted to the listed profile and employment fields.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "_id",
+                        "venueId",
+                        "firstName",
+                        "lastName",
+                        "email",
+                        "phoneNumber",
+                        "gender",
+                        "role",
+                        "customPermissions",
+                        "employmentType",
+                        "hourlyRate",
+                        "language",
+                        "theme",
+                        "isActive"
+                      ],
+                      "properties": {
+                        "_id": {
+                          "type": "string",
+                          "example": "6b13ec240a9c49574b1ca923"
+                        },
+                        "venueId": {
+                          "type": "string",
+                          "example": "6af85b85b05ddacf37f8875a"
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "example": "moosa"
+                        },
+                        "lastName": {
+                          "type": "string",
+                          "example": "sahad"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email",
+                          "example": "moosa@ceyrox.com"
+                        },
+                        "phoneNumber": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "2222222222"
+                        },
+                        "gender": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "MALE",
+                            "FEMALE",
+                            "OTHER",
+                            "PREFER_NOT_TO_SAY"
+                          ]
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "SUPER_ADMIN",
+                            "VENUE_ADMIN",
+                            "MANAGER",
+                            "CASHIER",
+                            "WAITER",
+                            "KITCHEN_STAFF"
+                          ]
+                        },
+                        "customPermissions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "employmentType": {
+                          "type": "string",
+                          "enum": [
+                            "FULL_TIME",
+                            "PART_TIME",
+                            "CONTRACT"
+                          ]
+                        },
+                        "hourlyRate": {
+                          "type": "number"
+                        },
+                        "language": {
+                          "type": "string"
+                        },
+                        "theme": {
+                          "type": "string",
+                          "enum": [
+                            "LIGHT",
+                            "DARK",
+                            "SYSTEM"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid staff ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Input validation failed"
+                }
+              }
+            }
           },
           "403": {
             "description": "Caller or target role is not authorized"
+          },
+          "404": {
+            "description": "Staff member not found in this venue"
           }
         },
         "description": "Business staff management only. VENUE_ADMIN can manage MANAGER, CASHIER, WAITER and KITCHEN_STAFF. MANAGER can manage only CASHIER, WAITER and KITCHEN_STAFF. Neither role can create, modify or deactivate VENUE_ADMIN or SUPER_ADMIN accounts. SUPER_ADMIN tokens are rejected by this server. Staff responses exclude passwordHash, pinCodeHash and twoFactorSecret."
@@ -2059,8 +2559,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Staff record ID. Replace the placeholder with an actual 24-character hexadecimal ObjectId.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$",
+              "example": "6b13ec240a9c49574b1ca923"
             }
           }
         ],
@@ -2070,6 +2573,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "firstName": {
                     "type": "string",
@@ -2086,15 +2590,16 @@
                   "phoneNumber": {
                     "type": "string"
                   },
-                  "password": {
+                  "gender": {
                     "type": "string",
-                    "minLength": 6
-                  },
-                  "pinCode": {
-                    "type": "string",
-                    "minLength": 4,
-                    "maxLength": 4,
-                    "example": "5678"
+                    "nullable": true,
+                    "description": "Optional. No default is assigned; omitted, null or blank values leave gender unset.",
+                    "enum": [
+                      "MALE",
+                      "FEMALE",
+                      "OTHER",
+                      "PREFER_NOT_TO_SAY"
+                    ]
                   },
                   "role": {
                     "type": "string",
@@ -2105,38 +2610,220 @@
                       "KITCHEN_STAFF"
                     ]
                   },
-                  "employeeId": {
-                    "type": "string"
-                  },
-                  "hourlyRate": {
-                    "type": "number",
-                    "minimum": 0
+                  "customPermissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "example": []
                   },
                   "employmentType": {
+                    "description": "Optional. Omitted, null or blank values are treated as absent. Otherwise send a supported employment type.",
+                    "nullable": true,
                     "type": "string",
+                    "example": "FULL_TIME",
                     "enum": [
                       "FULL_TIME",
                       "PART_TIME",
                       "CONTRACT"
                     ]
+                  },
+                  "hourlyRate": {
+                    "description": "Optional. Omitted, null or blank values are treated as absent. Otherwise send a non-negative JSON number.",
+                    "nullable": true,
+                    "type": "number",
+                    "minimum": 0,
+                    "example": 150
+                  },
+                  "language": {
+                    "type": "string",
+                    "minLength": 1,
+                    "example": "en"
+                  },
+                  "theme": {
+                    "type": "string",
+                    "enum": [
+                      "LIGHT",
+                      "DARK",
+                      "SYSTEM"
+                    ],
+                    "example": "SYSTEM"
                   }
                 }
+              },
+              "example": {
+                "firstName": "moosa",
+                "lastName": "sahad",
+                "email": "moosa@ceyrox.com",
+                "phoneNumber": "2222222222",
+                "gender": "PREFER_NOT_TO_SAY",
+                "role": "WAITER",
+                "customPermissions": [],
+                "employmentType": "FULL_TIME",
+                "hourlyRate": 0,
+                "language": "en",
+                "theme": "SYSTEM"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Staff member updated"
+            "description": "Staff member updated; only the listed 14 profile and employment fields are returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "_id",
+                        "venueId",
+                        "firstName",
+                        "lastName",
+                        "email",
+                        "phoneNumber",
+                        "gender",
+                        "role",
+                        "customPermissions",
+                        "employmentType",
+                        "hourlyRate",
+                        "language",
+                        "theme",
+                        "isActive"
+                      ],
+                      "properties": {
+                        "_id": {
+                          "type": "string",
+                          "example": "6b13ec240a9c49574b1ca923"
+                        },
+                        "venueId": {
+                          "type": "string",
+                          "example": "6af85b85b05ddacf37f8875a"
+                        },
+                        "firstName": {
+                          "type": "string",
+                          "example": "moosa"
+                        },
+                        "lastName": {
+                          "type": "string",
+                          "example": "sahad"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email",
+                          "example": "moosa@ceyrox.com"
+                        },
+                        "phoneNumber": {
+                          "type": "string",
+                          "nullable": true,
+                          "example": "2222222222"
+                        },
+                        "gender": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "MALE",
+                            "FEMALE",
+                            "OTHER",
+                            "PREFER_NOT_TO_SAY"
+                          ]
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "SUPER_ADMIN",
+                            "VENUE_ADMIN",
+                            "MANAGER",
+                            "CASHIER",
+                            "WAITER",
+                            "KITCHEN_STAFF"
+                          ]
+                        },
+                        "customPermissions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "employmentType": {
+                          "type": "string",
+                          "enum": [
+                            "FULL_TIME",
+                            "PART_TIME",
+                            "CONTRACT"
+                          ]
+                        },
+                        "hourlyRate": {
+                          "type": "number"
+                        },
+                        "language": {
+                          "type": "string"
+                        },
+                        "theme": {
+                          "type": "string",
+                          "enum": [
+                            "LIGHT",
+                            "DARK",
+                            "SYSTEM"
+                          ]
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
-            "description": "Invalid staff data or unsupported role"
+            "description": "Invalid staff ID, staff data or unsupported role",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Input validation failed"
+                }
+              }
+            }
           },
           "403": {
             "description": "Caller or target role is not authorized"
+          },
+          "404": {
+            "description": "Staff member not found in this venue"
+          },
+          "409": {
+            "description": "Email is already in use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
-        "description": "Business staff management only. VENUE_ADMIN can manage MANAGER, CASHIER, WAITER and KITCHEN_STAFF. MANAGER can manage only CASHIER, WAITER and KITCHEN_STAFF. Neither role can create, modify or deactivate VENUE_ADMIN or SUPER_ADMIN accounts. SUPER_ADMIN tokens are rejected by this server. Staff responses exclude passwordHash, pinCodeHash and twoFactorSecret."
+        "description": "Business staff management only. VENUE_ADMIN can manage MANAGER, CASHIER, WAITER and KITCHEN_STAFF. MANAGER can manage only CASHIER, WAITER and KITCHEN_STAFF. Neither role can create, modify or deactivate VENUE_ADMIN or SUPER_ADMIN accounts. SUPER_ADMIN tokens are rejected by this server. Staff responses exclude passwordHash, pinCodeHash and twoFactorSecret. Update accepts only the documented profile and employment fields; all are optional. Unknown fields, including password, pinCode, employeeId, venueId, isActive and isDelete, are rejected."
       },
       "delete": {
         "summary": "Deactivate Staff Member",
@@ -2154,8 +2841,11 @@
             "name": "id",
             "in": "path",
             "required": true,
+            "description": "Staff record ID. Replace the placeholder with an actual 24-character hexadecimal ObjectId.",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$",
+              "example": "6b13ec240a9c49574b1ca923"
             }
           }
         ],
@@ -2163,8 +2853,25 @@
           "200": {
             "description": "Staff member deactivated"
           },
+          "400": {
+            "description": "Invalid staff ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Input validation failed"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Caller or target role is not authorized"
+          },
+          "404": {
+            "description": "Staff member not found in this venue"
           }
         },
         "description": "Business staff management only. VENUE_ADMIN can manage MANAGER, CASHIER, WAITER and KITCHEN_STAFF. MANAGER can manage only CASHIER, WAITER and KITCHEN_STAFF. Neither role can create, modify or deactivate VENUE_ADMIN or SUPER_ADMIN accounts. SUPER_ADMIN tokens are rejected by this server. Staff responses exclude passwordHash, pinCodeHash and twoFactorSecret."
@@ -2196,7 +2903,48 @@
         "tags": ["Staff Shifts"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "responses": {
-          "200": { "description": "Shift logs" }
+          "200": {
+            "description": "Shift logs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "shifts",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "shifts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2206,7 +2954,59 @@
         "tags": ["Customer Web"],
         "parameters": [{ "name": "venueSlug", "in": "path", "required": true, "schema": { "type": "string", "example": "pizza-palace" } }],
         "responses": {
-          "200": { "description": "Venue info, categories, and available items" }
+          "200": {
+            "description": "Venue info, categories, and available items data.totalCount is the number of menu items.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "venue",
+                        "categories",
+                        "items",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "venue": {
+                          "type": "object"
+                        },
+                        "categories": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -2266,7 +3066,46 @@
         ],
         "responses": {
           "200": {
-            "description": "List of categories"
+            "description": "List of categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "categories",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "categories": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -2387,7 +3226,46 @@
         ],
         "responses": {
           "200": {
-            "description": "List of menu items"
+            "description": "List of menu items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "products",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -2578,7 +3456,46 @@
         ],
         "responses": {
           "200": {
-            "description": "Inventory list"
+            "description": "Inventory list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "inventory",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "inventory": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -2726,7 +3643,46 @@
         ],
         "responses": {
           "200": {
-            "description": "Promo codes list"
+            "description": "Promo codes list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "promos",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "promos": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -2869,7 +3825,48 @@
         "tags": ["Orders"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "responses": {
-          "200": { "description": "List of orders" }
+          "200": {
+            "description": "List of orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "orders",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "orders": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "post": {
@@ -2952,7 +3949,90 @@
           { "name": "view", "in": "query", "schema": { "type": "string", "enum": ["kanban", "flat"] } }
         ],
         "responses": {
-          "200": { "description": "List of active tickets with SLA timer colors (GREEN/YELLOW/FLASHING_RED)" }
+          "200": {
+            "description": "Flat view returns data.tickets and data.totalCount. Kanban view returns its existing columns with data.totalCount and totalActive.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "tickets",
+                            "totalCount"
+                          ],
+                          "properties": {
+                            "tickets": {
+                              "type": "array",
+                              "items": {
+                                "type": "object"
+                              }
+                            },
+                            "totalCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "newTickets",
+                            "preparingTickets",
+                            "readyTickets",
+                            "totalActive",
+                            "totalCount"
+                          ],
+                          "properties": {
+                            "newTickets": {
+                              "type": "array",
+                              "items": {
+                                "type": "object"
+                              }
+                            },
+                            "preparingTickets": {
+                              "type": "array",
+                              "items": {
+                                "type": "object"
+                              }
+                            },
+                            "readyTickets": {
+                              "type": "array",
+                              "items": {
+                                "type": "object"
+                              }
+                            },
+                            "totalActive": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "totalCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3049,7 +4129,48 @@
         "tags": ["KDS & Kitchen"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "responses": {
-          "200": { "description": "List of menu items with stock availability" }
+          "200": {
+            "description": "List of menu items with stock availability",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3084,7 +4205,48 @@
         "tags": ["Waiter & Floor Staff"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "responses": {
-          "200": { "description": "Color-coded table grid: Empty (Grey), Browsing (Purple), Cooking (Yellow), Ready (Green), Unpaid (Red)" }
+          "200": {
+            "description": "Color-coded table grid: Empty (Grey), Browsing (Purple), Cooking (Yellow), Ready (Green), Unpaid (Red)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "tables",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "tables": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3094,7 +4256,48 @@
         "tags": ["Waiter & Floor Staff"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "responses": {
-          "200": { "description": "Available menu items with modifiers and station tags" }
+          "200": {
+            "description": "Available menu items with modifiers and station tags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "products",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3148,7 +4351,7 @@
                 "type": "object",
                 "required": ["managerPin", "reason"],
                 "properties": {
-                  "managerPin": { "type": "string", "example": "1111" },
+                  "managerPin": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[0-9]{6}$", "example": "111111" },
                   "reason": { "type": "string", "example": "Customer ordered by mistake" }
                 }
               }
@@ -3157,7 +4360,7 @@
         },
         "responses": {
           "200": { "description": "Order voided with manager authorization audit" },
-          "401": { "description": "Invalid 4-digit manager PIN" }
+          "401": { "description": "Invalid 6-digit manager PIN" }
         }
       }
     },
@@ -3167,7 +4370,48 @@
         "tags": ["Waiter & Floor Staff"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "responses": {
-          "200": { "description": "List of active tables awaiting cash payment" }
+          "200": {
+            "description": "List of active tables awaiting cash payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "orders",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "orders": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -3225,7 +4469,48 @@
         "tags": ["Finance & Transactions"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "responses": {
-          "200": { "description": "Transaction logs" }
+          "200": {
+            "description": "Transaction logs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "transactions",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "transactions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },

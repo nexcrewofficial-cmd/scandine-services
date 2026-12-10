@@ -16,6 +16,7 @@ import {
   TransactionType,
   TransactionStatus,
   UserRole,
+  ListResult,
 } from "@scan-and-dine/shared-types";
 import { publishEvent, EventChannels } from "../../../shared/event-bus/index.js";
 import {
@@ -31,7 +32,7 @@ export class WaiterService {
    * Live Floor Map: Aggregates active tables and calculates real-time color-coded statuses.
    * Empty (Grey), Browsing (Purple), Cooking (Yellow), Ready to Serve (Green), Unpaid (Red).
    */
-  static async getLiveFloorMap(venueId: string): Promise<TableFloorMapItem[]> {
+  static async getLiveFloorMap(venueId: string): Promise<ListResult<"tables", TableFloorMapItem>> {
     // 1. Fetch active orders
     const activeOrders = await OrderModel.find({
       venueId,
@@ -55,7 +56,7 @@ export class WaiterService {
       'items.0': { $exists: true },
     });
 
-    const configuredTables = await TableModel.find({ venueId, deletedAt: null, isActive: true })
+    const configuredTables = await TableModel.find({ venueId, isDelete: false, isActive: true })
       .select("tableNumber")
       .sort({ tableNumber: 1 });
     const now = Date.now();
@@ -113,21 +114,23 @@ export class WaiterService {
     }
 
     // Return tables sorted numerically or alphabetically
-    return Array.from(tableMap.values()).sort((a, b) => {
+    const tables = Array.from(tableMap.values()).sort((a, b) => {
       const numA = parseInt(a.tableNumber, 10);
       const numB = parseInt(b.tableNumber, 10);
       if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
       return a.tableNumber.localeCompare(b.tableNumber);
     });
+    return { tables, totalCount: tables.length };
   }
 
   /**
    * Fetch menu catalog for manual order entry by waitstaff.
    */
   static async getWaiterMenu(venueId: string) {
-    return MenuItemModel.find({ venueId, isAvailable: true, deletedAt: null })
-      .select('name price categoryId stationTag modifierGroups dietaryTags isAvailable')
+    const products = await MenuItemModel.find({ venueId, isAvailable: true, deletedAt: null })
+      .select("name price categoryId stationTag modifierGroups dietaryTags isAvailable")
       .sort({ categoryId: 1, name: 1 });
+    return { products, totalCount: products.length };
   }
 
   /**
@@ -344,14 +347,15 @@ export class WaiterService {
    * Pay Later Queue: Lists tables awaiting cash collection at table.
    */
   static async getPayLaterQueue(venueId: string) {
-    return OrderModel.find({
+    const orders = await OrderModel.find({
       venueId,
       status: { $in: [OrderStatus.SERVED, OrderStatus.READY] },
       paymentStatus: PaymentStatus.UNPAID,
       deletedAt: null,
     })
-      .select('orderNumber tableNumber financials timing status serverStaffId')
-      .sort({ 'timing.placedAt': 1 });
+      .select("orderNumber tableNumber financials timing status serverStaffId")
+      .sort({ "timing.placedAt": 1 });
+    return { orders, totalCount: orders.length };
   }
 
   /**

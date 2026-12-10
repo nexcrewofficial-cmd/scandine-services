@@ -1,3 +1,20 @@
+export interface TableResponse {
+  _id: string;
+  tableNumber: string;
+  slug: string;
+  capacity: number;
+  isActive: boolean;
+}
+
+export interface TableListItem extends TableResponse {
+  venueId: string;
+}
+
+export interface TableListResult {
+  tables: TableListItem[];
+  totalCount: number;
+}
+
 export interface CreateTableInput {
   tableNumber: string;
   capacity: number;

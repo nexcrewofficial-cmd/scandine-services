@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { createPinSchema } from "../../../shared/validation/pin.validation.js";
 
 export const manualOrderSchema = z.object({
   tableNumber: z.string().min(1, 'Table number is required'),
@@ -24,7 +25,7 @@ export const manualOrderSchema = z.object({
 });
 
 export const voidOrderSchema = z.object({
-  managerPin: z.string().length(4, 'Manager PIN must be exactly 4 digits'),
+  managerPin: createPinSchema("Manager PIN"),
   reason: z.string().min(3, 'A valid reason is required to void an order'),
 });
 

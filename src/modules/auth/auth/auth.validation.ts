@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createPinSchema } from "../../../shared/validation/pin.validation.js";
 
 export const adminLoginSchema = z.object({
   email: z.string().email("Valid email address required"),
@@ -7,7 +8,7 @@ export const adminLoginSchema = z.object({
 
 export const staffPinLoginSchema = z.object({
   venueId: z.string().min(1, "Venue ID is required"),
-  pinCode: z.string().length(4, "PIN must be exactly 4 digits"),
+  pinCode: createPinSchema(),
   employeeId: z.string().optional(),
 });
 

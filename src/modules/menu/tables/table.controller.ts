@@ -6,7 +6,7 @@ export class TableController {
   static list = asyncHandler(async (req: Request, res: Response) => {
     const data = await TableService.list(req.venueId!);
     return responseUtils.success(res, {
-      data, message: successMessage.fetched("Tables"), status: 200, meta: { count: data.length },
+      data, message: successMessage.fetched("Tables"), status: 200,
     });
   });
 

@@ -2,10 +2,9 @@ import { FilterQuery } from "mongoose";
 import { StaffShiftModel, IStaffShiftDocument } from "./shift.model.js";
 import { UserModel } from "../users/user.model.js";
 import { AppError, errorMessage } from "../../../shared/constants/messages.constant.js";
-import { ShiftStatus, ShiftQueryFilters, PaginatedResult } from "@scan-and-dine/shared-types";
+import { ShiftStatus, ShiftQueryFilters, ListResult } from "@scan-and-dine/shared-types";
 import {
   parsePaginationQuery,
-  buildPaginationMeta,
 } from "../../../shared/utils/query.util.js";
 
 export class ShiftService {
@@ -66,8 +65,8 @@ export class ShiftService {
   static async listShifts(
     venueId: string,
     rawQuery: ShiftQueryFilters = {}
-  ): Promise<PaginatedResult<IStaffShiftDocument>> {
-    const { page, limit, skip, hasPaging, sort } = parsePaginationQuery(rawQuery, {
+  ): Promise<ListResult<"shifts", IStaffShiftDocument>> {
+    const { limit, skip, hasPaging, sort } = parsePaginationQuery(rawQuery, {
       clockInTime: -1,
     });
 
@@ -106,8 +105,10 @@ export class ShiftService {
     }
 
     const data = await mQuery;
-    const meta = buildPaginationMeta(total, data.length, page, hasPaging ? limit : total || 1);
 
-    return { data, meta };
+    return {
+      shifts: data,
+      totalCount: total,
+    };
   }
 }

@@ -28,6 +28,7 @@ export interface KDSKanbanView {
   preparingTickets: KDSTicketSummary[];
   readyTickets: KDSTicketSummary[];
   totalActive: number;
+  totalCount: number;
 }
 
 export interface KOTPrintSlip {

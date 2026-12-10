@@ -4,20 +4,19 @@ import { flattenUpdate } from "../../../shared/utils/update.util.js";
 import { FilterQuery } from "mongoose";
 import { CategoryModel, ICategoryDocument } from "./category.model.js";
 import { AppError, errorMessage } from "../../../shared/constants/messages.constant.js";
-import { CategoryQueryFilters, PaginatedResult } from "@scan-and-dine/shared-types";
+import { CategoryQueryFilters, ListResult } from "@scan-and-dine/shared-types";
 import {
   parsePaginationQuery,
   parseBooleanFilter,
   escapeRegex,
-  buildPaginationMeta,
 } from "../../../shared/utils/query.util.js";
 
 export class CategoryService {
   static async listCategories(
     venueId: string,
     rawQuery: CategoryQueryFilters = {}
-  ): Promise<PaginatedResult<ICategoryDocument>> {
-    const { page, limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
+  ): Promise<ListResult<"categories", ICategoryDocument>> {
+    const { limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
       sortOrder: 1,
       createdAt: 1,
     });
@@ -42,9 +41,11 @@ export class CategoryService {
     }
 
     const data = await mQuery;
-    const meta = buildPaginationMeta(total, data.length, page, hasPaging ? limit : total || 1);
 
-    return { data, meta };
+    return {
+      categories: data,
+      totalCount: total,
+    };
   }
 
   static async createCategory(venueId: string, dto: CreateCategoryInput): Promise<ICategoryDocument> {

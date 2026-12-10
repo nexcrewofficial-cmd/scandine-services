@@ -5,11 +5,11 @@ import { asyncHandler, responseUtils, successMessage } from "../../../shared/mid
 export class TransactionController {
   static list = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const { data, meta } = await TransactionService.list(venueId, req.query);
-    return responseUtils.list(res, {
-      key: "transactions",
+    const data = await TransactionService.list(venueId, req.query);
+    return responseUtils.success(res, {
       data,
-      meta,
+      message: successMessage.fetched("Transactions"),
+      status: 200,
     });
   });
 

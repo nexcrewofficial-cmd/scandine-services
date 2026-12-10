@@ -5,11 +5,11 @@ import { asyncHandler, responseUtils, successMessage } from "../../../shared/mid
 export class UserController {
   static listStaff = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const { data, meta } = await UserService.getStaffByVenue(venueId, req.query);
-    return responseUtils.list(res, {
-      key: "staff",
+    const data = await UserService.getStaffByVenue(venueId, req.query);
+    return responseUtils.success(res, {
       data,
-      meta,
+      message: successMessage.fetched("Staff"),
+      status: 200,
     });
   });
 
@@ -28,7 +28,7 @@ export class UserController {
     const data = await UserService.createStaff(venueId, req.body, req.user!);
     return responseUtils.success(res, {
       data,
-      message: successMessage.created,
+      message: successMessage.created("Staff member"),
       status: 201,
     });
   });

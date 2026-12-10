@@ -3,6 +3,7 @@ import { VenueModel } from '../../menu/venues/venue.model.js';
 import { MenuItemModel } from '../../menu/menu-items/menu-item.model.js';
 import { AppError, errorMessage } from "../../../shared/middlewares/index.js";
 import { OrderStatus, KdsItemStatus } from '../orders/order.enum.js';
+import type { ListResult } from "@scan-and-dine/shared-types";
 import { publishEvent, EventChannels } from '../../../shared/event-bus/index.js';
 import {
   KDSTicketSummary,
@@ -20,7 +21,7 @@ export class KDSService {
     venueId: string,
     stationTag?: string,
     view?: string
-  ): Promise<KDSTicketSummary[] | KDSKanbanView> {
+  ): Promise<ListResult<"tickets", KDSTicketSummary> | KDSKanbanView> {
     const orders = await OrderModel.find({
       venueId,
       status: {
@@ -90,11 +91,12 @@ export class KDSService {
         preparingTickets: tickets.filter((t) => t.status === OrderStatus.PREPARING),
         readyTickets: tickets.filter((t) => t.status === OrderStatus.READY),
         totalActive: tickets.length,
+        totalCount: tickets.length,
       };
       return kanban;
     }
 
-    return tickets;
+    return { tickets, totalCount: tickets.length };
   }
 
   /**
@@ -338,9 +340,10 @@ export class KDSService {
    * Kitchen Quick-Access: List menu items and their stock availability.
    */
   static async getItemAvailability(venueId: string) {
-    return MenuItemModel.find({ venueId, deletedAt: null })
-      .select('name price isAvailable stationTag categoryId media')
+    const items = await MenuItemModel.find({ venueId, deletedAt: null })
+      .select("name price isAvailable stationTag categoryId media")
       .sort({ isAvailable: 1, name: 1 });
+    return { items, totalCount: items.length };
   }
 
   /**

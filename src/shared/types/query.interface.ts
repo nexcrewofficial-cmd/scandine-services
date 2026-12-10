@@ -53,6 +53,10 @@ export interface PaginatedResult<T> {
   meta: PaginationMeta;
 }
 
+export type ListResult<K extends string, T> = Record<K, T[]> & {
+  totalCount: number;
+};
+
 // ==========================================
 // DOMAIN-SPECIFIC FILTER INTERFACES
 // ==========================================

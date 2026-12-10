@@ -37,11 +37,11 @@ export class OrderController {
 
   static listOrders = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const { data, meta } = await OrderService.listOrdersByVenue(venueId, req.query);
-    return responseUtils.list(res, {
-      key: "orders",
+    const data = await OrderService.listOrdersByVenue(venueId, req.query);
+    return responseUtils.success(res, {
       data,
-      meta,
+      message: successMessage.fetched("Orders"),
+      status: 200,
     });
   });
 

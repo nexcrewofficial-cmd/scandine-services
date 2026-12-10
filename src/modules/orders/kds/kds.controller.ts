@@ -71,8 +71,9 @@ export class KDSController {
   static getItemAvailability = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
     const data = await KDSService.getItemAvailability(venueId);
-    return responseUtils.list(res, {
-      key: "items",
+    return responseUtils.success(res, {
+      message: successMessage.fetched("items"),
+      status: 200,
       data,
     });
   });

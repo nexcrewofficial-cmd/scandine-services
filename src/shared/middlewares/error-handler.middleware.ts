@@ -3,6 +3,7 @@ import { APIError } from "./app-error.js";
 import { AppError, errorMessage } from "../constants/messages.constant.js";
 import { logger } from "@scan-and-dine/logger";
 import { ZodError } from "zod";
+import { responseUtils } from "../utils/response.util.js";
 
 export const errorHandler = (
   err: Error,
@@ -12,14 +13,9 @@ export const errorHandler = (
 ): void => {
   // Handle Zod Validation Errors
   if (err instanceof ZodError) {
-    res.status(400).json({
-      success: false,
-      error: errorMessage.validationFailed,
+    responseUtils.error(res, {
+      status: 400,
       message: errorMessage.validationFailed,
-      details: err.errors.map((e) => ({
-        path: e.path.join("."),
-        message: e.message,
-      })),
     });
     return;
   }
@@ -35,23 +31,18 @@ export const errorHandler = (
       logger.warn(`Client Error [${statusCode}]: ${apiErr.message}`);
     }
 
-    res.status(statusCode).json({
-      success: false,
+    responseUtils.error(res, {
+      status: statusCode,
       message: apiErr.message,
-      error: apiErr.message,
-      ...(apiErr.errorCode ? { errorCode: apiErr.errorCode } : {}),
-      ...(apiErr.data !== undefined ? { data: apiErr.data } : {}),
-      ...((apiErr as any).details && apiErr.data === undefined ? { details: (apiErr as any).details } : {}),
+      data: apiErr.data,
     });
     return;
   }
 
   // Handle Unexpected Errors
   logger.error({ err }, "Unhandled Unexpected Exception");
-  res.status(500).json({
-    success: false,
-    error: errorMessage.internalServerError,
+  responseUtils.error(res, {
+    status: 500,
     message: errorMessage.internalServerError,
-    ...(process.env.NODE_ENV !== "production" ? { stack: err.stack, message: err.message } : {}),
   });
 };

@@ -32,6 +32,29 @@ function injectAutoAuthScripts(items: any[]) {
     } else if (item.request) {
       const urlPath = (item.request.url?.path || []).join('/');
 
+      // Staff login updates bearerToken, so admin staff management uses its dedicated token.
+      if (urlPath === "api/v1/admin/staff" || urlPath.startsWith("api/v1/admin/staff/")) {
+        item.request.auth = {
+          type: "bearer",
+          bearer: [{ key: "token", value: "{{adminToken}}" }],
+        };
+      }
+
+      // Start staff creation with required fields only; optional fields can be added explicitly.
+      if (urlPath === "api/v1/admin/staff" && item.request.method === "POST") {
+        item.request.body = {
+          mode: "raw",
+          raw: JSON.stringify({
+            firstName: "John",
+            lastName: "Doe",
+            email: "john@example.com",
+            pinCode: "123456",
+            role: "WAITER",
+          }, null, 2),
+          options: { raw: { language: "json" } },
+        };
+      }
+
       // Admin Login: Auto-extract and set adminToken & bearerToken
       if (urlPath.includes('auth/admin/login')) {
         item.request.body = {
@@ -290,10 +313,10 @@ Converter.convert(
       { key: 'venueSlug', value: 'pizza-palace', type: 'string' },
       { key: 'adminEmail', value: 'admin@pizzapalace.com', type: 'string' },
       { key: 'adminPassword', value: 'AdminPassword123!', type: 'string' },
-      { key: 'managerPin', value: '1111', type: 'string' },
-      { key: 'waiterPin', value: '2222', type: 'string' },
-      { key: 'kitchenPin', value: '3333', type: 'string' },
-      { key: 'cashierPin', value: '4444', type: 'string' },
+      { key: "managerPin", value: "111111", type: "string" },
+      { key: "waiterPin", value: "222222", type: "string" },
+      { key: "kitchenPin", value: "333333", type: "string" },
+      { key: "cashierPin", value: "444444", type: "string" },
       { key: 'deviceUUID', value: 'device_uuid_test_123', type: 'string' },
     ];
 

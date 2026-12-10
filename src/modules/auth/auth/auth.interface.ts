@@ -1,4 +1,4 @@
-import { UserRole } from "../users/user.enum.js";
+import { UserRole, Gender } from "../users/user.enum.js";
 
 export interface AdminLoginDTO {
   email: string;
@@ -28,6 +28,7 @@ export interface RegisterStaffDTO {
   lastName: string;
   email: string;
   phoneNumber?: string;
+  gender?: Gender;
   password?: string;
   pinCode: string;
   role: UserRole;

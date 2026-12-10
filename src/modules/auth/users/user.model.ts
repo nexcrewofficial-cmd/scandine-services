@@ -27,7 +27,6 @@ const UserSchema = new Schema<IUserDocument>(
     gender: {
       type: String,
       enum: Object.values(Gender),
-      default: Gender.PREFER_NOT_TO_SAY,
     },
     passwordHash: { type: String },
     pinCodeHash: { type: String }, // For 4-digit POS / KDS staff PIN login
@@ -59,6 +58,7 @@ const UserSchema = new Schema<IUserDocument>(
     language: { type: String, default: 'en' },
     theme: { type: String, enum: ['LIGHT', 'DARK', 'SYSTEM'], default: 'SYSTEM' },
     isActive: { type: Boolean, default: true, index: true },
+    isDelete: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
     createdBy: { type: Schema.Types.ObjectId as any, ref: 'User' },
   },

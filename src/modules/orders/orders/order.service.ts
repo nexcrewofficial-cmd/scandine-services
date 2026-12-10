@@ -9,13 +9,12 @@ import {
   PaymentMethod,
   OrderType,
   OrderQueryFilters,
-  PaginatedResult,
+  ListResult,
 } from "@scan-and-dine/shared-types";
 import { publishEvent, EventChannels } from "@scan-and-dine/event-bus";
 import {
   parsePaginationQuery,
   escapeRegex,
-  buildPaginationMeta,
 } from "../../../shared/utils/query.util.js";
 
 export class OrderService {
@@ -94,8 +93,8 @@ export class OrderService {
   static async listOrdersByVenue(
     venueId: string,
     rawQuery: OrderQueryFilters = {}
-  ): Promise<PaginatedResult<IOrderDocument>> {
-    const { page, limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
+  ): Promise<ListResult<"orders", IOrderDocument>> {
+    const { limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
       createdAt: -1,
     });
 
@@ -153,9 +152,11 @@ export class OrderService {
     }
 
     const data = await mQuery;
-    const meta = buildPaginationMeta(total, data.length, page, hasPaging ? limit : total || 1);
 
-    return { data, meta };
+    return {
+      orders: data,
+      totalCount: total,
+    };
   }
 
   static async getOrdersByCustomer(customerUUID: string): Promise<IOrderDocument[]> {

@@ -4,20 +4,19 @@ import { flattenUpdate } from "../../../shared/utils/update.util.js";
 import { FilterQuery } from "mongoose";
 import { InventoryModel, IInventoryDocument } from "./inventory.model.js";
 import { AppError, errorMessage } from "../../../shared/constants/messages.constant.js";
-import { IngredientCategory, InventoryQueryFilters, PaginatedResult } from "@scan-and-dine/shared-types";
+import { IngredientCategory, InventoryQueryFilters, ListResult } from "@scan-and-dine/shared-types";
 import {
   parsePaginationQuery,
   parseBooleanFilter,
   escapeRegex,
-  buildPaginationMeta,
 } from "../../../shared/utils/query.util.js";
 
 export class InventoryService {
   static async list(
     venueId: string,
     rawQuery: InventoryQueryFilters = {}
-  ): Promise<PaginatedResult<IInventoryDocument>> {
-    const { page, limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
+  ): Promise<ListResult<"inventory", IInventoryDocument>> {
+    const { limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
       name: 1,
     });
 
@@ -50,9 +49,11 @@ export class InventoryService {
     }
 
     const data = await mQuery;
-    const meta = buildPaginationMeta(total, data.length, page, hasPaging ? limit : total || 1);
 
-    return { data, meta };
+    return {
+      inventory: data,
+      totalCount: total,
+    };
   }
 
   static async getById(venueId: string, id: string): Promise<IInventoryDocument> {
