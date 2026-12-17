@@ -118,12 +118,17 @@ jobs:
 
             echo "Deploying commit: $(git rev-parse --short HEAD)"
 
-            for KEY in APP_MONGO_URI APP_JWT_SECRET APP_JWT_REFRESH_SECRET; do
+            for KEY in APP_MONGO_URI APP_JWT_SECRET APP_JWT_REFRESH_SECRET APP_BILLING_CREDENTIAL_ENCRYPTION_KEY; do
               if [ -z "${!KEY:-}" ]; then
                 echo "Missing required configuration: $KEY"
                 exit 1
               fi
             done
+
+            if ! [[ "$APP_BILLING_CREDENTIAL_ENCRYPTION_KEY" =~ ^[a-fA-F0-9]{64}$ ]]; then
+              echo "Invalid configuration: APP_BILLING_CREDENTIAL_ENCRYPTION_KEY must be exactly 64 hexadecimal characters (32 bytes)."
+              exit 1
+            fi
 
             umask 077
 
