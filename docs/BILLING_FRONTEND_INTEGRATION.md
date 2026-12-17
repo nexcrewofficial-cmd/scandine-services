@@ -22,6 +22,19 @@ BILLING_DEBUG=false
 
 For local billing development, `BILLING_BASE_URL=http://localhost:4000/api/integration` is allowed outside production. Make sure the provider process actually listens on port `4000`.
 
+### GitHub Actions deployment configuration
+
+In the GitHub repository, open **Settings → Secrets and variables → Actions** and add:
+
+| GitHub setting | Name | Example/value |
+| --- | --- | --- |
+| Repository variable | `BILLING_BASE_URL` | `https://api-dev.nexserve.tech/api/integration` (set the correct URL for the deployment environment) |
+| Repository variable | `BILLING_TIMEOUT_MS` | `10000` (defaults to `10000`) |
+| Repository variable | `BILLING_DEBUG` | `false` (defaults to `false`; temporarily set `true` for masked diagnostics) |
+| Repository secret | `BILLING_CREDENTIAL_ENCRYPTION_KEY` | Exactly 64 hexadecimal characters representing a 32-byte key |
+
+The deploy workflow copies these values into the generated server `.env`. The encryption key must remain stable: changing it makes existing encrypted venue credentials unreadable. Venue-specific billing API keys and HMAC secrets are saved through the connection API and encrypted in MongoDB; they do not belong in GitHub Actions variables.
+
 ## 2. Connect or disconnect a venue
 
 All three connection endpoints require a Scan & Dine JWT, the venue ID header, and a venue-admin account. The JWT venue must match `x-venue-id`. Saving a connection requires an active or trial subscription on the PRO or ENTERPRISE plan.
