@@ -32,8 +32,8 @@ function injectAutoAuthScripts(items: any[]) {
     } else if (item.request) {
       const urlPath = (item.request.url?.path || []).join('/');
 
-      // Staff login updates bearerToken, so admin staff management uses its dedicated token.
-      if (urlPath === "api/v1/admin/staff" || urlPath.startsWith("api/v1/admin/staff/")) {
+      // Staff login updates bearerToken; owner/admin management keeps its dedicated token.
+      if (urlPath === "api/v1/admin/staff" || urlPath.startsWith("api/v1/admin/staff/") || urlPath === "api/v1/billing/connection") {
         item.request.auth = {
           type: "bearer",
           bearer: [{ key: "token", value: "{{adminToken}}" }],
@@ -258,6 +258,7 @@ function organizeCollectionByModule(tagFolders: any[]) {
       item: waiterShiftRequests,
     },
     getFolder('Waiter & Floor Staff'),
+    getFolder("Billing Integration"),
   ].filter(Boolean);
 
   const waiterModuleFolder = {

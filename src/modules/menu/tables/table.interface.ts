@@ -10,8 +10,8 @@ export interface TableListItem extends TableResponse {
   venueId: string;
 }
 
-export interface TableListResult {
-  tables: TableListItem[];
+export interface TableListResult<TTable = TableListItem> {
+  tables: TTable[];
   totalCount: number;
 }
 

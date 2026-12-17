@@ -1,7 +1,10 @@
 import { FilterQuery } from "mongoose";
 import { OrderModel, IOrderDocument } from "./order.model.js";
 import { OrderUtils } from "./order.utils.js";
-import { AppError, errorMessage } from "../../../shared/constants/messages.constant.js";
+import {
+  AppError,
+  errorMessage,
+} from "../../../shared/constants/messages.constant.js";
 import {
   CreateOrderDTO,
   OrderStatus,
@@ -16,9 +19,19 @@ import {
   parsePaginationQuery,
   escapeRegex,
 } from "../../../shared/utils/query.util.js";
+import { hasEnabledBillingConnection } from "../billing/billing.config.js";
+import { BillingService } from "../billing/billing.service.js";
+import type { BillingQuery } from "../billing/billing.interface.js";
+import type { BillingOrderResponse } from "../billing/billing.validation.js";
 
 export class OrderService {
-  static async createOrder(venueId: string, dto: CreateOrderDTO): Promise<IOrderDocument> {
+  static async createOrder(
+    venueId: string,
+    dto: CreateOrderDTO,
+  ): Promise<IOrderDocument> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("order create mapping");
+    }
     const financials = OrderUtils.calculateFinancials(dto.items);
     const orderNumber = OrderUtils.generateOrderNumber();
 
@@ -32,7 +45,10 @@ export class OrderService {
       paymentStatus: PaymentStatus.UNPAID,
       paymentMethod: dto.paymentMethod,
       orderNumber,
-      status: dto.paymentMethod === PaymentMethod.CASH ? OrderStatus.SENT_TO_KITCHEN : OrderStatus.PENDING_PAYMENT,
+      status:
+        dto.paymentMethod === PaymentMethod.CASH
+          ? OrderStatus.SENT_TO_KITCHEN
+          : OrderStatus.PENDING_PAYMENT,
       notes: dto.notes,
       version: 0,
     });
@@ -55,15 +71,18 @@ export class OrderService {
     venueId: string,
     orderId: string,
     nextStatus: OrderStatus,
-    currentVersion: number
+    currentVersion: number,
   ): Promise<IOrderDocument> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("order status update mapping");
+    }
     const order = await OrderModel.findOneAndUpdate(
       { _id: orderId, venueId, version: currentVersion },
       {
         $set: { status: nextStatus },
         $inc: { version: 1 },
       },
-      { new: true }
+      { new: true },
     );
 
     if (!order) {
@@ -82,8 +101,18 @@ export class OrderService {
     return order;
   }
 
-  static async getOrderById(venueId: string, orderId: string): Promise<IOrderDocument> {
-    const order = await OrderModel.findOne({ _id: orderId, venueId, deletedAt: null });
+  static async getOrderById(
+    venueId: string,
+    orderId: string,
+  ): Promise<IOrderDocument | BillingOrderResponse> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.order(venueId, orderId);
+    }
+    const order = await OrderModel.findOne({
+      _id: orderId,
+      venueId,
+      deletedAt: null,
+    });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order"));
     }
@@ -92,11 +121,44 @@ export class OrderService {
 
   static async listOrdersByVenue(
     venueId: string,
-    rawQuery: OrderQueryFilters = {}
-  ): Promise<ListResult<"orders", IOrderDocument>> {
-    const { limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
-      createdAt: -1,
-    });
+    rawQuery: OrderQueryFilters = {},
+  ): Promise<
+    | ListResult<"orders", IOrderDocument>
+    | ListResult<"orders", BillingOrderResponse>
+  > {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const statusMap: Partial<Record<OrderStatus, string>> = {
+        [OrderStatus.SENT_TO_KITCHEN]: "new",
+        [OrderStatus.PREPARING]: "cooking",
+        [OrderStatus.READY]: "ready",
+        [OrderStatus.COMPLETED]: "completed",
+        [OrderStatus.CANCELLED]: "cancelled",
+      };
+      const status = rawQuery.status
+        ? statusMap[rawQuery.status as OrderStatus]
+        : undefined;
+      if (rawQuery.status && !status) {
+        throw AppError.badRequest(
+          errorMessage.invalid("Billing-compatible order status"),
+        );
+      }
+      const query: BillingQuery = {
+        page: rawQuery.page,
+        limit: rawQuery.limit,
+        status,
+        tableNumber: rawQuery.tableNumber,
+        startDate: rawQuery.startDate?.toString().slice(0, 10),
+        endDate: rawQuery.endDate?.toString().slice(0, 10),
+        search: rawQuery.search ?? rawQuery.q,
+      };
+      return BillingService.orders(venueId, query);
+    }
+    const { limit, skip, hasPaging, search, sort } = parsePaginationQuery(
+      rawQuery,
+      {
+        createdAt: -1,
+      },
+    );
 
     const query: FilterQuery<IOrderDocument> = { venueId, deletedAt: null };
 
@@ -141,7 +203,11 @@ export class OrderService {
 
     if (search) {
       const regex = new RegExp(escapeRegex(search), "i");
-      query.$or = [{ orderNumber: regex }, { tableNumber: regex }, { notes: regex }];
+      query.$or = [
+        { orderNumber: regex },
+        { tableNumber: regex },
+        { notes: regex },
+      ];
     }
 
     const total = await OrderModel.countDocuments(query);
@@ -159,7 +225,11 @@ export class OrderService {
     };
   }
 
-  static async getOrdersByCustomer(customerUUID: string): Promise<IOrderDocument[]> {
-    return OrderModel.find({ customerUUID, deletedAt: null }).sort({ createdAt: -1 });
+  static async getOrdersByCustomer(
+    customerUUID: string,
+  ): Promise<IOrderDocument[]> {
+    return OrderModel.find({ customerUUID, deletedAt: null }).sort({
+      createdAt: -1,
+    });
   }
 }

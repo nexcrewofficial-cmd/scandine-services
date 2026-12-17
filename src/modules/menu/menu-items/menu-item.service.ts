@@ -1,11 +1,21 @@
-import type { CreateMenuItemInput, UpdateMenuItemInput } from "./menu-item.interface.js";
-import { createMenuItemSchema, updateMenuItemSchema, menuItemAvailabilitySchema } from "./menu-item.validation.js";
+import type {
+  CreateMenuItemInput,
+  UpdateMenuItemInput,
+} from "./menu-item.interface.js";
+import {
+  createMenuItemSchema,
+  updateMenuItemSchema,
+  menuItemAvailabilitySchema,
+} from "./menu-item.validation.js";
 import { flattenUpdate } from "../../../shared/utils/update.util.js";
 import { FilterQuery } from "mongoose";
 import { MenuItemModel, IMenuItemDocument } from "./menu-item.model.js";
 import { CategoryModel } from "../categories/category.model.js";
 import { VenueModel } from "../venues/venue.model.js";
-import { AppError, errorMessage } from "../../../shared/constants/messages.constant.js";
+import {
+  AppError,
+  errorMessage,
+} from "../../../shared/constants/messages.constant.js";
 import {
   StationTag,
   MenuItemQueryFilters,
@@ -17,10 +27,17 @@ import {
   parseBooleanFilter,
   escapeRegex,
 } from "../../../shared/utils/query.util.js";
+import { hasEnabledBillingConnection } from "../../orders/billing/billing.config.js";
+import { BillingService } from "../../orders/billing/billing.service.js";
+import type { BillingProductResponse } from "../../orders/billing/billing.validation.js";
+import type { BillingQuery } from "../../orders/billing/billing.interface.js";
 
 export class MenuItemService {
   static async getPublicCatalog(venueSlug: string) {
-    const venue = await VenueModel.findOne({ slug: venueSlug.toLowerCase(), isActive: true });
+    const venue = await VenueModel.findOne({
+      slug: venueSlug.toLowerCase(),
+      isActive: true,
+    });
     if (!venue) {
       throw AppError.notFound(errorMessage.notFound("Venue"));
     }
@@ -55,11 +72,28 @@ export class MenuItemService {
 
   static async listItems(
     venueId: string,
-    rawQuery: MenuItemQueryFilters = {}
-  ): Promise<ListResult<"products", IMenuItemDocument>> {
-    const { limit, skip, hasPaging, search, sort } = parsePaginationQuery(rawQuery, {
-      name: 1,
-    });
+    rawQuery: MenuItemQueryFilters = {},
+  ): Promise<
+    | ListResult<"products", IMenuItemDocument>
+    | ListResult<"products", BillingProductResponse>
+  > {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const isAvailable = parseBooleanFilter(rawQuery.isAvailable);
+      const query: BillingQuery = {
+        page: rawQuery.page,
+        limit: rawQuery.limit,
+        category: rawQuery.categoryId,
+        search: rawQuery.search ?? rawQuery.q,
+        availableOnly: isAvailable === true ? true : undefined,
+      };
+      return BillingService.products(venueId, query);
+    }
+    const { limit, skip, hasPaging, search, sort } = parsePaginationQuery(
+      rawQuery,
+      {
+        name: 1,
+      },
+    );
 
     const query: FilterQuery<IMenuItemDocument> = { venueId, deletedAt: null };
 
@@ -93,11 +127,17 @@ export class MenuItemService {
 
     if (search) {
       const regex = new RegExp(escapeRegex(search), "i");
-      query.$or = [{ name: regex }, { shortName: regex }, { description: regex }];
+      query.$or = [
+        { name: regex },
+        { shortName: regex },
+        { description: regex },
+      ];
     }
 
     const total = await MenuItemModel.countDocuments(query);
-    const mQuery = MenuItemModel.find(query).populate("categoryId", "name").sort(sort);
+    const mQuery = MenuItemModel.find(query)
+      .populate("categoryId", "name")
+      .sort(sort);
 
     if (hasPaging) {
       mQuery.skip(skip).limit(limit);
@@ -111,15 +151,31 @@ export class MenuItemService {
     };
   }
 
-  static async getItemById(venueId: string, itemId: string): Promise<IMenuItemDocument> {
-    const item = await MenuItemModel.findOne({ _id: itemId, venueId, deletedAt: null });
+  static async getItemById(
+    venueId: string,
+    itemId: string,
+  ): Promise<IMenuItemDocument | BillingProductResponse> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.product(venueId, itemId);
+    }
+    const item = await MenuItemModel.findOne({
+      _id: itemId,
+      venueId,
+      deletedAt: null,
+    });
     if (!item) {
       throw AppError.notFound(errorMessage.notFound("Menu item"));
     }
     return item;
   }
 
-  static async createItem(venueId: string, dto: CreateMenuItemInput): Promise<IMenuItemDocument> {
+  static async createItem(
+    venueId: string,
+    dto: CreateMenuItemInput,
+  ): Promise<IMenuItemDocument> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("product create");
+    }
     const sanitized = createMenuItemSchema.parse(dto);
     return MenuItemModel.create({ ...sanitized, venueId });
   }
@@ -127,12 +183,15 @@ export class MenuItemService {
   static async updateItem(
     venueId: string,
     itemId: string,
-    updates: UpdateMenuItemInput
+    updates: UpdateMenuItemInput,
   ): Promise<IMenuItemDocument> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("product update");
+    }
     const item = await MenuItemModel.findOneAndUpdate(
       { _id: itemId, venueId, deletedAt: null },
       { $set: flattenUpdate(updateMenuItemSchema.parse(updates)) },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     );
     if (!item) {
       throw AppError.notFound(errorMessage.notFound("Menu item"));
@@ -144,12 +203,29 @@ export class MenuItemService {
   static async toggleAvailability(
     venueId: string,
     itemId: string,
-    isAvailable: boolean
-  ): Promise<IMenuItemDocument> {
+    isAvailable: boolean,
+  ): Promise<IMenuItemDocument | BillingProductResponse> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const current = await BillingService.product(venueId, itemId);
+      if (current.isAvailable !== isAvailable) {
+        await BillingService.toggleAvailability(venueId, itemId);
+        await publishEvent(
+          isAvailable ? EventChannels.ITEM_RESTOCKED : EventChannels.ITEM_86ED,
+          {
+            venueId,
+            menuItemId: itemId,
+            isAvailable,
+            timestamp: new Date().toISOString(),
+          },
+        );
+        return BillingService.product(venueId, itemId);
+      }
+      return current;
+    }
     const item = await MenuItemModel.findOneAndUpdate(
       { _id: itemId, venueId, deletedAt: null },
       { $set: menuItemAvailabilitySchema.parse({ isAvailable }) },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     );
 
     if (!item) {
@@ -164,16 +240,19 @@ export class MenuItemService {
         menuItemId: item._id.toString(),
         isAvailable,
         timestamp: new Date().toISOString(),
-      }
+      },
     );
 
     return item;
   }
 
   static async deleteItem(venueId: string, itemId: string): Promise<void> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("product delete");
+    }
     const item = await MenuItemModel.findOneAndUpdate(
       { _id: itemId, venueId },
-      { deletedAt: new Date() }
+      { deletedAt: new Date() },
     );
     if (!item) {
       throw AppError.notFound(errorMessage.notFound("Menu item"));

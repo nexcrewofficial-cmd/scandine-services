@@ -12,6 +12,118 @@
     }
   ],
   "components": {
+    "responses": {
+      "Billing400": {
+        "description": "Invalid input or missing settlement confirmation.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Billing401": {
+        "description": "Missing or invalid Scan & Dine JWT.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Billing402": {
+        "description": "Venue subscription is past due or cancelled.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Billing403": {
+        "description": "BASIC plan, inactive venue, wrong role, tenant mismatch or invalid manager approval.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Billing404": {
+        "description": "Billing resource not found.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Billing409": {
+        "description": "Connection missing/disabled, settled order locked or billing conflict. data.activeOrdersCount may be returned.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Billing422": {
+        "description": "Billing rejected input.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Billing429": {
+        "description": "Billing rate limit reached.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Billing502": {
+        "description": "Billing unavailable, rejected credentials or invalid response. Reconcile writes before retrying.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Billing503": {
+        "description": "Shared billing URL or encryption configuration invalid; saved credentials cannot be decrypted.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Billing504": {
+        "description": "Billing timeout. Reconcile writes before retrying.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
     "schemas": {
       "ErrorResponse": {
         "type": "object",
@@ -1088,6 +1200,537 @@
           }
         }
       }
+    ,
+      "BillingCategory": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "order": {
+            "type": "number"
+          },
+          "restaurantId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_id",
+          "name"
+        ]
+      },
+      "BillingProduct": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "salePrice": {
+            "type": "number"
+          },
+          "gstRate": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          },
+          "image": {
+            "type": "string",
+            "nullable": true
+          },
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "isPopular": {
+            "type": "boolean"
+          },
+          "category": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-fA-F0-9]{24}$"
+              },
+              {
+                "$ref": "#/components/schemas/BillingCategory"
+              }
+            ],
+            "nullable": true
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {
+                        "type": "string"
+                      },
+                      "priceModifier": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "priceModifier"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "label",
+                "choices"
+              ]
+            }
+          }
+        },
+        "required": [
+          "_id",
+          "name",
+          "salePrice",
+          "isAvailable"
+        ]
+      },
+      "BillingTable": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "tableNumber": {
+            "type": "string"
+          },
+          "tableName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "occupied",
+              "reserved"
+            ]
+          },
+          "capacity": {
+            "type": "number"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "restaurantId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_id",
+          "tableNumber",
+          "status"
+        ]
+      },
+      "BillingSelectedOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "optionId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "choiceId": {
+            "type": "string",
+            "pattern": "^\\d+$"
+          },
+          "optionLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "choiceLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "priceModifier": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "optionId",
+          "choiceId",
+          "optionLabel",
+          "choiceLabel",
+          "priceModifier"
+        ]
+      },
+      "BillingOrderItemInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "menuItemId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "selectedOptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingSelectedOption"
+            },
+            "maxItems": 50,
+            "default": []
+          }
+        },
+        "required": [
+          "menuItemId",
+          "quantity"
+        ]
+      },
+      "BillingCreateOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "tableNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingOrderItemInput"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "customerName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "customerPhone": {
+            "type": "string",
+            "maxLength": 30
+          }
+        },
+        "required": [
+          "tableNumber",
+          "items"
+        ]
+      },
+      "BillingEditOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillingOrderItemInput"
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "BillingUpdateTable": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "occupied",
+              "reserved"
+            ]
+          },
+          "force": {
+            "type": "boolean",
+            "default": false
+          },
+          "managerPin": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "writeOnly": true
+          },
+          "confirmSettlement": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "BillingUpdateStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "cooking",
+              "ready",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "managerPin": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "writeOnly": true
+          },
+          "confirmSettlement": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "BillingOrder": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "_id": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "tableNumber": {
+            "type": "string"
+          },
+          "tableName": {
+            "type": "string"
+          },
+          "tableId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "restaurantId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "_id": {
+                  "type": "string",
+                  "pattern": "^[a-fA-F0-9]{24}$"
+                },
+                "menuItemId": {
+                  "type": "string",
+                  "pattern": "^[a-fA-F0-9]{24}$"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "image": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "quantity": {
+                  "type": "number"
+                },
+                "price": {
+                  "type": "number"
+                },
+                "notes": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "selectedOptions": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BillingSelectedOption"
+                  }
+                }
+              },
+              "required": [
+                "menuItemId",
+                "name",
+                "quantity",
+                "price"
+              ]
+            }
+          },
+          "totalAmount": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "new",
+              "cooking",
+              "ready",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "paymentStatus": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerPhone": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "waiterId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "nullable": true
+          },
+          "waiterName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "_id",
+          "tableNumber",
+          "items",
+          "totalAmount",
+          "status",
+          "paymentStatus"
+        ]
+      },
+      "BillingConnectionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "apiKey",
+          "hmacSecret"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "HMAC_BILLING"
+            ],
+            "default": "HMAC_BILLING"
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true
+          },
+          "restaurantId": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$",
+            "description": "Required for shared SaaS keys. Omit only for a per-restaurant key."
+          },
+          "apiKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "writeOnly": true
+          },
+          "hmacSecret": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "writeOnly": true
+          }
+        }
+      },
+      "BillingConnectionMetadata": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "configured",
+          "enabled"
+        ],
+        "properties": {
+          "configured": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "HMAC_BILLING"
+            ]
+          },
+          "restaurantId": {
+            "type": "string",
+            "nullable": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
     },
     "securitySchemes": {
       "BearerAuth": {
@@ -1109,219 +1752,360 @@
   },
   "paths": {
     "/api/v1/admin/tables": {
-      "get": {
-        "summary": "List venue tables",
-        "tags": [
-          "Table Management"
-        ],
-        "security": [
-          {
-            "BearerAuth": [],
-            "VenueIdHeader": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Venue tables are returned in data.tables, with data.totalCount. No meta object or top-level totalCount.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "success",
-                    "message",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Tables fetched successfully"
-                    },
-                    "data": {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "required": [
-                        "tables",
-                        "totalCount"
-                      ],
-                      "properties": {
-                        "tables": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "additionalProperties": false,
-                            "required": [
-                              "_id",
-                              "venueId",
-                              "tableNumber",
-                              "capacity",
-                              "isActive",
-                              "slug"
-                            ],
-                            "properties": {
-                              "_id": {
-                                "type": "string",
-                                "example": "6b13c87d32ed3c18cd787a27"
-                              },
-                              "venueId": {
-                                "type": "string",
-                                "example": "6af85b85b05ddacf37f8875a"
-                              },
-                              "tableNumber": {
-                                "type": "string",
-                                "example": "table001"
-                              },
-                              "capacity": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "example": 6
-                              },
-                              "isActive": {
-                                "type": "boolean",
-                                "example": true
-                              },
-                              "slug": {
-                                "type": "string",
-                                "readOnly": true,
-                                "example": "table001",
-                                "description": "Automatically generated from tableNumber using lowercase words separated by hyphens. Unique within the venue; preserved when a table is renamed."
-                              }
+        "get": {
+          "summary": "List venue tables",
+          "tags": [
+            "Table Management"
+          ],
+          "security": [
+            {
+              "BearerAuth": [],
+              "VenueIdHeader": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Returns local database tables when billing is disconnected. With an enabled billing connection, returns tables from billing.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "success",
+                      "message",
+                      "data"
+                    ],
+                    "properties": {
+                      "success": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "data": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "tables",
+                          "totalCount"
+                        ],
+                        "properties": {
+                          "tables": {
+                            "type": "array",
+                            "items": {
+                              "$ref": "#/components/schemas/BillingTable"
                             }
+                          },
+                          "totalCount": {
+                            "type": "integer",
+                            "minimum": 0
                           }
-                        },
-                        "totalCount": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "example": 3
                         }
                       }
                     }
                   }
                 }
               }
+            },
+            "402": {
+              "$ref": "#/components/responses/Billing402"
+            },
+            "403": {
+              "$ref": "#/components/responses/Billing403"
+            },
+            "409": {
+              "$ref": "#/components/responses/Billing409"
+            },
+            "502": {
+              "$ref": "#/components/responses/Billing502"
+            },
+            "503": {
+              "$ref": "#/components/responses/Billing503"
+            },
+            "504": {
+              "$ref": "#/components/responses/Billing504"
             }
-          }
-        }
-      },
-      "post": {
-        "summary": "Create venue table",
-        "tags": [
-          "Table Management"
-        ],
-        "security": [
-          {
-            "BearerAuth": [],
-            "VenueIdHeader": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/createTable"
-              }
-            }
-          }
+          },
+          "description": "Uses the local database when no enabled billing connection exists. When connected, requires PRO or ENTERPRISE access and reads from billing."
         },
-        "responses": {
-          "201": {
-            "description": "Table created with an automatically generated slug. The model defaults isDelete to false; internal fields are omitted.",
+        "post": {
+          "summary": "Create venue table",
+          "tags": [
+            "Table Management"
+          ],
+          "security": [
+            {
+              "BearerAuth": [],
+              "VenueIdHeader": []
+            }
+          ],
+          "requestBody": {
+            "required": true,
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "message",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "example": "Table created successfully"
-                    },
-                    "data": {
-                      "type": "object",
-                      "additionalProperties": false,
-                      "required": [
-                        "_id",
-                        "tableNumber",
-                        "capacity",
-                        "isActive",
-                        "slug"
-                      ],
-                      "properties": {
-                        "_id": {
-                          "type": "string",
-                          "example": "6b13c87d32ed3c18cd787a27"
-                        },
-                        "tableNumber": {
-                          "type": "string",
-                          "example": "table001"
-                        },
-                        "capacity": {
-                          "type": "integer",
-                          "minimum": 1,
-                          "example": 6
-                        },
-                        "isActive": {
-                          "type": "boolean",
-                          "example": true
-                        },
-                        "slug": {
-                          "type": "string",
-                          "readOnly": true,
-                          "example": "table001",
-                          "description": "Automatically generated from tableNumber using lowercase words separated by hyphens. Unique within the venue; preserved when a table is renamed."
-                        }
+                  "$ref": "#/components/schemas/createTable"
+                }
+              }
+            }
+          },
+          "responses": {
+            "201": {
+              "description": "Table created by billing and returned in the Scan & Dine response envelope.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "success",
+                      "message",
+                      "data"
+                    ],
+                    "properties": {
+                      "success": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/BillingTable"
                       }
                     }
                   }
                 }
               }
+            },
+            "400": {
+              "description": "Invalid input"
+            },
+            "402": {
+              "$ref": "#/components/responses/Billing402"
+            },
+            "403": {
+              "$ref": "#/components/responses/Billing403"
+            },
+            "409": {
+              "$ref": "#/components/responses/Billing409"
+            },
+            "502": {
+              "$ref": "#/components/responses/Billing502"
+            },
+            "503": {
+              "$ref": "#/components/responses/Billing503"
+            },
+            "504": {
+              "$ref": "#/components/responses/Billing504"
             }
           },
-          "400": {
-            "description": "Invalid input"
-          },
-          "409": {
-            "description": "Duplicate table number"
-          }
+          "description": "Creates locally when billing is disconnected. When connected, requires PRO or ENTERPRISE access and creates the table on billing."
         }
-      }
-    },
+      },
     "/api/v1/admin/tables/{id}": {
-      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" } }],
-      "get": {
-        "summary": "Get venue table",
-        "tags": ["Table Management"],
-        "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
-        "responses": { "200": { "description": "Table details" }, "404": { "description": "Table not found" } }
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{24}$"
+            }
+          }
+        ],
+        "get": {
+          "summary": "Get venue table",
+          "tags": [
+            "Table Management"
+          ],
+          "security": [
+            {
+              "BearerAuth": [],
+              "VenueIdHeader": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Returns a local database table when billing is disconnected, or a billing table when connected.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "success",
+                      "message",
+                      "data"
+                    ],
+                    "properties": {
+                      "success": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/BillingTable"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "402": {
+              "$ref": "#/components/responses/Billing402"
+            },
+            "403": {
+              "$ref": "#/components/responses/Billing403"
+            },
+            "404": {
+              "description": "Table not found"
+            },
+            "409": {
+              "$ref": "#/components/responses/Billing409"
+            },
+            "502": {
+              "$ref": "#/components/responses/Billing502"
+            },
+            "503": {
+              "$ref": "#/components/responses/Billing503"
+            },
+            "504": {
+              "$ref": "#/components/responses/Billing504"
+            }
+          },
+          "description": "Uses the local database when billing is disconnected. When connected, requires PRO or ENTERPRISE access and sends the operation to billing."
+        },
+        "put": {
+          "summary": "Update venue table",
+          "tags": [
+            "Table Management"
+          ],
+          "security": [
+            {
+              "BearerAuth": [],
+              "VenueIdHeader": []
+            }
+          ],
+          "requestBody": {
+            "required": true,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/updateTable"
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Returns a local database table when billing is disconnected, or a billing table when connected.",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "success",
+                      "message",
+                      "data"
+                    ],
+                    "properties": {
+                      "success": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "data": {
+                        "$ref": "#/components/schemas/BillingTable"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "400": {
+              "description": "Invalid input"
+            },
+            "402": {
+              "$ref": "#/components/responses/Billing402"
+            },
+            "403": {
+              "$ref": "#/components/responses/Billing403"
+            },
+            "404": {
+              "description": "Table not found"
+            },
+            "409": {
+              "$ref": "#/components/responses/Billing409"
+            },
+            "502": {
+              "$ref": "#/components/responses/Billing502"
+            },
+            "503": {
+              "$ref": "#/components/responses/Billing503"
+            },
+            "504": {
+              "$ref": "#/components/responses/Billing504"
+            }
+          },
+          "description": "Uses the local database when billing is disconnected. When connected, requires PRO or ENTERPRISE access and sends the operation to billing."
+        },
+        "delete": {
+          "summary": "Delete venue table",
+          "tags": [
+            "Table Management"
+          ],
+          "security": [
+            {
+              "BearerAuth": [],
+              "VenueIdHeader": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Table deleted"
+            },
+            "402": {
+              "$ref": "#/components/responses/Billing402"
+            },
+            "403": {
+              "$ref": "#/components/responses/Billing403"
+            },
+            "404": {
+              "description": "Table not found"
+            },
+            "409": {
+              "$ref": "#/components/responses/Billing409"
+            },
+            "502": {
+              "$ref": "#/components/responses/Billing502"
+            },
+            "503": {
+              "$ref": "#/components/responses/Billing503"
+            },
+            "504": {
+              "$ref": "#/components/responses/Billing504"
+            }
+          },
+          "description": "Uses the local database when billing is disconnected. When connected, requires PRO or ENTERPRISE access and sends the operation to billing."
+        }
       },
-      "put": {
-        "summary": "Update venue table",
-        "tags": ["Table Management"],
-        "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
-        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/updateTable" } } } },
-        "responses": { "200": { "description": "Table updated" }, "400": { "description": "Invalid input" }, "404": { "description": "Table not found" }, "409": { "description": "Duplicate table number or table in use" } }
-      },
-      "delete": {
-        "summary": "Soft delete venue table",
-        "tags": ["Table Management"],
-        "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
-        "responses": { "200": { "description": "Table deleted" }, "404": { "description": "Table not found" }, "409": { "description": "Table in use" } }
-      }
-    },
     "/api/v1/admin/promos/{id}": {
       "put": {
         "summary": "update Promo",
@@ -3021,37 +3805,64 @@
       }
     },
     "/api/v1/venue/settings": {
-      "get": {
-        "summary": "Get Venue Settings",
-        "tags": ["Venue Admin"],
-        "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
-        "responses": {
-          "200": { "description": "Venue settings & configuration" }
-        }
-      },
-      "put": {
-        "summary": "Update Venue Settings",
-        "tags": ["Venue Admin"],
-        "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "name": { "type": "string" },
-                  "currency": { "type": "string" },
-                  "taxRate": { "type": "number" }
-                }
-              }
+        "get": {
+          "summary": "Get Venue Settings",
+          "tags": [
+            "Venue Admin"
+          ],
+          "security": [
+            {
+              "BearerAuth": [],
+              "VenueIdHeader": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Venue settings & configuration"
             }
           }
         },
-        "responses": {
-          "200": { "description": "Venue settings updated" }
+        "put": {
+          "summary": "Update Venue Settings",
+          "tags": [
+            "Venue Admin"
+          ],
+          "security": [
+            {
+              "BearerAuth": [],
+              "VenueIdHeader": []
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    },
+                    "taxRate": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "responses": {
+            "200": {
+              "description": "Venue settings updated"
+            },
+            "403": {
+              "description": "Subscription tier/status and feature flags are platform-managed and cannot be updated through venue settings. MongoDB operators and dotted keys are rejected."
+            }
+          }
         }
-      }
-    },
+      },
     "/api/v1/categories": {
       "get": {
         "summary": "List Menu Categories",
@@ -4542,6 +5353,602 @@
         "responses": {
           "200": { "description": "Webhook received" }
         }
+      }
+    }
+  ,
+"/api/v1/billing/connection": {
+      "get": {
+        "tags": [
+          "Billing Integration"
+        ],
+        "summary": "Get venue billing connection",
+        "description": "Venue admin only. Returns metadata without secrets; remains available after downgrade.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Connection metadata. Credentials are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BillingConnectionMetadata"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Billing400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Billing401"
+          },
+          "402": {
+            "$ref": "#/components/responses/Billing402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Billing403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Billing404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Billing409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Billing422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Billing429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Billing502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Billing503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Billing504"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Billing Integration"
+        ],
+        "summary": "Save venue billing connection",
+        "description": "Venue admin only. Requires current PRO or ENTERPRISE and active/trial subscription. Saves encrypted credentials for the JWT venue. Full credential replacement; venueId and plan fields cannot be supplied.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Connection metadata. Credentials are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BillingConnectionMetadata"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Billing400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Billing401"
+          },
+          "402": {
+            "$ref": "#/components/responses/Billing402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Billing403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Billing404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Billing409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Billing422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Billing429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Billing502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Billing503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Billing504"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BillingConnectionInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Billing Integration"
+        ],
+        "summary": "Disconnect venue billing",
+        "description": "Venue admin only. Soft-deletes the connection and removes credentials. Remains available after downgrade/cancellation.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Connection metadata. Credentials are never returned.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BillingConnectionMetadata"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Billing400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Billing401"
+          },
+          "402": {
+            "$ref": "#/components/responses/Billing402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Billing403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Billing404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Billing409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Billing422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Billing429"
+          },
+          "502": {
+            "$ref": "#/components/responses/Billing502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Billing503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Billing504"
+          }
+        }
+      }
+    },
+    "/api/v1/tables": {
+      "get": {
+        "summary": "List venue tables",
+        "tags": [
+          "Table Management"
+        ],
+        "security": [
+          {
+            "BearerAuth": [],
+            "VenueIdHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns local database tables when billing is disconnected. With an enabled billing connection, returns tables from billing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "tables",
+                        "totalCount"
+                      ],
+                      "properties": {
+                        "tables": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/BillingTable"
+                          }
+                        },
+                        "totalCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "$ref": "#/components/responses/Billing402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Billing403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Billing409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Billing502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Billing503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Billing504"
+          }
+        },
+        "description": "Uses the local database when no enabled billing connection exists. When connected, requires PRO or ENTERPRISE access and reads from billing."
+      },
+      "post": {
+        "summary": "Create venue table",
+        "tags": [
+          "Table Management"
+        ],
+        "security": [
+          {
+            "BearerAuth": [],
+            "VenueIdHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/createTable"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Table created by billing and returned in the Scan & Dine response envelope.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BillingTable"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "402": {
+            "$ref": "#/components/responses/Billing402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Billing403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Billing409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Billing502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Billing503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Billing504"
+          }
+        },
+        "description": "Creates locally when billing is disconnected. When connected, requires PRO or ENTERPRISE access and creates the table on billing."
+      }
+    },
+    "/api/v1/tables/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{24}$"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Get venue table",
+        "tags": [
+          "Table Management"
+        ],
+        "security": [
+          {
+            "BearerAuth": [],
+            "VenueIdHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Returns a local database table when billing is disconnected, or a billing table when connected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BillingTable"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "$ref": "#/components/responses/Billing402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Billing403"
+          },
+          "404": {
+            "description": "Table not found"
+          },
+          "409": {
+            "$ref": "#/components/responses/Billing409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Billing502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Billing503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Billing504"
+          }
+        },
+        "description": "Uses the local database when billing is disconnected. When connected, requires PRO or ENTERPRISE access and sends the operation to billing."
+      },
+      "put": {
+        "summary": "Update venue table",
+        "tags": [
+          "Table Management"
+        ],
+        "security": [
+          {
+            "BearerAuth": [],
+            "VenueIdHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/updateTable"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns a local database table when billing is disconnected, or a billing table when connected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/BillingTable"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "402": {
+            "$ref": "#/components/responses/Billing402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Billing403"
+          },
+          "404": {
+            "description": "Table not found"
+          },
+          "409": {
+            "$ref": "#/components/responses/Billing409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Billing502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Billing503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Billing504"
+          }
+        },
+        "description": "Uses the local database when billing is disconnected. When connected, requires PRO or ENTERPRISE access and sends the operation to billing."
+      },
+      "delete": {
+        "summary": "Delete venue table",
+        "tags": [
+          "Table Management"
+        ],
+        "security": [
+          {
+            "BearerAuth": [],
+            "VenueIdHeader": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Table deleted"
+          },
+          "402": {
+            "$ref": "#/components/responses/Billing402"
+          },
+          "403": {
+            "$ref": "#/components/responses/Billing403"
+          },
+          "404": {
+            "description": "Table not found"
+          },
+          "409": {
+            "$ref": "#/components/responses/Billing409"
+          },
+          "502": {
+            "$ref": "#/components/responses/Billing502"
+          },
+          "503": {
+            "$ref": "#/components/responses/Billing503"
+          },
+          "504": {
+            "$ref": "#/components/responses/Billing504"
+          }
+        },
+        "description": "Uses the local database when billing is disconnected. When connected, requires PRO or ENTERPRISE access and sends the operation to billing."
       }
     }
   }

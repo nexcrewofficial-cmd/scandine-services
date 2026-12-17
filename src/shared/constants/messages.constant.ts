@@ -59,6 +59,12 @@ export const errorMessage = {
   cannotRefundFailed: "Cannot refund a failed transaction",
   undoReadyTicketsOnly: "Can only undo tickets that were marked READY",
   concurrencyConflict: "Concurrency conflict: Order was updated by another staff member. Please refresh.",
+  billingUnavailable: "Billing server is unavailable. Check the order state before retrying a write request",
+  billingConnectionRequired: "Please connect billing integration before managing tables",
+  billingTimeout: "Billing request timed out. Check the order state before retrying a write request",
+  billingRejected: "Billing server rejected the request",
+  billingSettlementConfirmation: "Confirm settlement explicitly before marking bills paid",
+  billingOrderLocked: "Settled orders cannot be changed and only new unpaid orders can be edited",
 } as const;
 
 export const successMessage = {
