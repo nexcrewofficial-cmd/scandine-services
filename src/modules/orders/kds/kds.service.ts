@@ -11,6 +11,10 @@ import {
   KDSKanbanView,
   KOTPrintSlip,
 } from './kds.interface.js';
+import { hasEnabledBillingConnection } from "../billing/billing.config.js";
+import { BillingService } from "../billing/billing.service.js";
+import type { AuthenticatedUser } from "../../../shared/middlewares/auth.middleware.js";
+import { UserRole } from "../../auth/users/user.enum.js";
 
 export class KDSService {
   /**
@@ -22,6 +26,48 @@ export class KDSService {
     stationTag?: string,
     view?: string
   ): Promise<ListResult<"tickets", KDSTicketSummary> | KDSKanbanView> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const { orders } = await BillingService.orders(venueId, { status: "active", limit: 100 });
+      const now = Date.now();
+      const tickets: KDSTicketSummary[] = orders
+        .filter((order) => order.status === "new" || order.status === "cooking" || order.status === "ready")
+        .map((order) => {
+          const placedAt = order.createdAt;
+          const elapsedMinutes = placedAt ? Math.max(0, Math.floor((now - new Date(placedAt).getTime()) / 60000)) : 0;
+          const status = order.status === "new" ? OrderStatus.SENT_TO_KITCHEN : order.status === "cooking" ? OrderStatus.PREPARING : OrderStatus.READY;
+          const items: KDSTicketItem[] = order.items.map((item, index) => ({
+            index,
+            name: item.name,
+            quantity: item.quantity,
+            modifiers: item.selectedOptions?.map((option) => option.choiceLabel) ?? [],
+            kdsStatus: order.status === "new" ? KdsItemStatus.PENDING : order.status === "cooking" ? KdsItemStatus.COOKING : KdsItemStatus.READY,
+            specialInstructions: item.notes,
+          }));
+          return {
+            orderId: order._id,
+            orderNumber: order._id,
+            tableNumber: order.tableNumber,
+            orderType: "DINE_IN",
+            status,
+            elapsedMinutes,
+            slaColor: elapsedMinutes >= 15 ? "FLASHING_RED" : elapsedMinutes >= 10 ? "YELLOW" : "GREEN",
+            placedAt,
+            items,
+          };
+        });
+      const filtered = tickets.map((ticket) => ({
+        ...ticket,
+        items: ticket.items.filter((item) => !stationTag || item.stationTag === stationTag),
+      })).filter((ticket) => !stationTag || ticket.items.length > 0);
+      if (view === "kanban") return {
+        newTickets: filtered.filter((ticket) => ticket.status === OrderStatus.SENT_TO_KITCHEN),
+        preparingTickets: filtered.filter((ticket) => ticket.status === OrderStatus.PREPARING),
+        readyTickets: filtered.filter((ticket) => ticket.status === OrderStatus.READY),
+        totalActive: filtered.length,
+        totalCount: filtered.length,
+      };
+      return { tickets: filtered, totalCount: filtered.length };
+    }
     const orders = await OrderModel.find({
       venueId,
       status: {
@@ -105,8 +151,14 @@ export class KDSService {
   static async advanceTicketStatus(
     venueId: string,
     orderId: string,
-    nextStatus: OrderStatus
-  ): Promise<IOrderDocument> {
+    nextStatus: OrderStatus,
+    actor?: AuthenticatedUser,
+  ): Promise<IOrderDocument | import("../billing/billing.validation.js").BillingOrderResponse> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const status = nextStatus === OrderStatus.PREPARING ? "cooking" : nextStatus === OrderStatus.READY ? "ready" : undefined;
+      if (!status) return BillingService.unsupportedOperation("KDS status update");
+      return BillingService.updateStatus(venueId, orderId, { status }, actor ?? { userId: "", role: UserRole.KITCHEN_STAFF, venueId });
+    }
     const order = await OrderModel.findOne({ _id: orderId, venueId });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order ticket"));
@@ -163,6 +215,7 @@ export class KDSService {
     itemIndex: number,
     kdsStatus: KdsItemStatus
   ): Promise<IOrderDocument> {
+    if (await hasEnabledBillingConnection(venueId)) return BillingService.unsupportedOperation("item-level KDS status update");
     const order = await OrderModel.findOne({ _id: orderId, venueId });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order ticket"));
@@ -225,6 +278,7 @@ export class KDSService {
     venueId: string,
     orderId: string
   ): Promise<IOrderDocument> {
+    if (await hasEnabledBillingConnection(venueId)) return BillingService.unsupportedOperation("KDS undo");
     const order = await OrderModel.findOne({ _id: orderId, venueId });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order ticket"));
@@ -264,6 +318,46 @@ export class KDSService {
     orderId: string,
     stationTag?: string
   ): Promise<KOTPrintSlip> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const order = await BillingService.order(venueId, orderId);
+      const venue = await VenueModel.findById(venueId);
+      const venueName = venue?.name || "Scan & Dine Kitchen";
+      const printableItems = order.items;
+      const timestamp = new Date().toLocaleString();
+      const divider = "------------------------------------------\n";
+      const doubleDivider = "==========================================\n";
+      let formattedText = `${doubleDivider}          ${venueName.toUpperCase()}\n          KITCHEN ORDER TICKET (KOT)\n${doubleDivider}ORDER : #${order._id}    TABLE: ${order.tableNumber}\nDATE  : ${timestamp}\n${divider}`;
+      for (const item of printableItems) {
+        formattedText += `[${item.quantity}x] ${item.name}\n`;
+        for (const option of item.selectedOptions ?? []) formattedText += `     + ${option.choiceLabel}\n`;
+        if (item.notes) formattedText += `     * NOTE: ${item.notes}\n`;
+      }
+      formattedText += `${divider}Total Items: ${printableItems.reduce((sum, item) => sum + item.quantity, 0)}\n${doubleDivider}`;
+      const slip: KOTPrintSlip = {
+        venueName,
+        orderNumber: order._id,
+        tableNumber: order.tableNumber,
+        stationTag,
+        timestamp,
+        items: printableItems.map((item) => ({
+          quantity: item.quantity,
+          name: item.name,
+          modifiers: item.selectedOptions?.map((option) => option.choiceLabel) ?? [],
+          specialInstructions: item.notes,
+        })),
+        formattedText,
+      };
+      await publishEvent(EventChannels.KOT_PRINT_REQUESTED, {
+        venueId,
+        orderId: order._id,
+        orderNumber: order._id,
+        tableNumber: order.tableNumber,
+        stationTag: stationTag || "ALL",
+        slip,
+        timestamp: new Date().toISOString(),
+      });
+      return slip;
+    }
     const order = await OrderModel.findOne({ _id: orderId, venueId });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order ticket"));
@@ -340,6 +434,10 @@ export class KDSService {
    * Kitchen Quick-Access: List menu items and their stock availability.
    */
   static async getItemAvailability(venueId: string) {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const { products, totalCount } = await BillingService.products(venueId, { limit: 100 });
+      return { items: products, totalCount };
+    }
     const items = await MenuItemModel.find({ venueId, deletedAt: null })
       .select("name price isAvailable stationTag categoryId media")
       .sort({ isAvailable: 1, name: 1 });
@@ -350,6 +448,11 @@ export class KDSService {
    * Kitchen Quick-Access: Instantly toggle item in-stock / out-of-stock availability.
    */
   static async toggleItemAvailability(venueId: string, itemId: string, isAvailable: boolean) {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const current = await BillingService.product(venueId, itemId);
+      if (current.isAvailable !== isAvailable) await BillingService.toggleAvailability(venueId, itemId);
+      return BillingService.product(venueId, itemId);
+    }
     const item = await MenuItemModel.findOne({ _id: itemId, venueId, deletedAt: null });
     if (!item) {
       throw AppError.notFound(errorMessage.notFound("Menu item"));

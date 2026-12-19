@@ -26,6 +26,9 @@ import {
   VoidOrderDTO,
 } from "./waiter.interface.js";
 import { IOrderItem } from "../orders/order.interface.js";
+import { hasEnabledBillingConnection } from "../billing/billing.config.js";
+import { BillingService } from "../billing/billing.service.js";
+import type { BillingOrderResponse } from "../billing/billing.validation.js";
 
 export class WaiterService {
   /**
@@ -33,6 +36,32 @@ export class WaiterService {
    * Empty (Grey), Browsing (Purple), Cooking (Yellow), Ready to Serve (Green), Unpaid (Red).
    */
   static async getLiveFloorMap(venueId: string): Promise<ListResult<"tables", TableFloorMapItem>> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const [{ tables: providerTables }, { orders }] = await Promise.all([
+        BillingService.tables(venueId, { active: true }),
+        BillingService.orders(venueId, { status: "active", limit: 100 }),
+      ]);
+      const activeOrders = new Map(orders.map((order) => [order.tableNumber, order]));
+      const tables: TableFloorMapItem[] = providerTables.map((table) => {
+        const order = activeOrders.get(table.tableNumber);
+        const status: TableFloorStatus = order
+          ? order.status === "ready" ? "READY_TO_SERVE" : "COOKING"
+          : table.status === "occupied" ? "UNPAID" : "EMPTY";
+        return {
+          tableNumber: table.tableNumber,
+          status,
+          ...(order ? {
+            orderId: order._id,
+            orderNumber: order._id,
+            itemCount: order.items.reduce((sum, item) => sum + item.quantity, 0),
+            grandTotal: order.totalAmount,
+            paymentStatus: order.paymentStatus as PaymentStatus,
+            lastActivityAt: order.updatedAt,
+          } : {}),
+        };
+      });
+      return { tables, totalCount: tables.length };
+    }
     // 1. Fetch active orders
     const activeOrders = await OrderModel.find({
       venueId,
@@ -127,6 +156,9 @@ export class WaiterService {
    * Fetch menu catalog for manual order entry by waitstaff.
    */
   static async getWaiterMenu(venueId: string) {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.products(venueId, { availableOnly: true, limit: 100 });
+    }
     const products = await MenuItemModel.find({ venueId, isAvailable: true, deletedAt: null })
       .select("name price categoryId stationTag modifierGroups dietaryTags isAvailable")
       .sort({ categoryId: 1, name: 1 });
@@ -140,7 +172,31 @@ export class WaiterService {
     venueId: string,
     waiterUserId: string,
     dto: ManualOrderDTO
-  ): Promise<IOrderDocument> {
+  ): Promise<IOrderDocument | BillingOrderResponse> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const items = await Promise.all(dto.items.map(async (item) => {
+        const product = await BillingService.product(venueId, item.menuItemId);
+        const selectedOptions = (item.modifiersSelected ?? []).map((modifier) => {
+          const optionId = product.options?.findIndex((group) => group.label === modifier.groupName) ?? -1;
+          const choiceId = optionId >= 0
+            ? product.options?.[optionId].choices.findIndex((choice) => choice.label === modifier.optionName) ?? -1
+            : -1;
+          if (optionId < 0 || choiceId < 0) throw AppError.badRequest(errorMessage.invalid("Modifier selection"));
+          return { optionId: String(optionId), choiceId: String(choiceId), optionLabel: modifier.groupName, choiceLabel: modifier.optionName, priceModifier: modifier.extraPrice };
+        });
+        return {
+          menuItemId: item.menuItemId,
+          quantity: item.quantity,
+          selectedOptions,
+          ...(item.specialInstructions ? { notes: item.specialInstructions } : {}),
+        };
+      }));
+      return BillingService.createOrder(venueId, {
+        tableNumber: dto.tableNumber,
+        items,
+        ...(dto.notes ? { description: dto.notes } : {}),
+      }, { userId: waiterUserId, role: UserRole.WAITER, venueId });
+    }
     const venue = await VenueModel.findById(venueId);
     if (!venue) {
       throw AppError.notFound(errorMessage.notFound("Venue"));
@@ -243,6 +299,9 @@ export class WaiterService {
    * Mark food items as served / delivered to table.
    */
   static async markOrderServed(venueId: string, orderId: string): Promise<IOrderDocument> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("waiter serve status");
+    }
     const order = await OrderModel.findOne({ _id: orderId, venueId });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order"));
@@ -347,6 +406,11 @@ export class WaiterService {
    * Pay Later Queue: Lists tables awaiting cash collection at table.
    */
   static async getPayLaterQueue(venueId: string) {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const { orders } = await BillingService.orders(venueId, { status: "active", limit: 100 });
+      const unpaidOrders = orders.filter((order) => order.paymentStatus.toLowerCase() !== "paid");
+      return { orders: unpaidOrders, totalCount: unpaidOrders.length };
+    }
     const orders = await OrderModel.find({
       venueId,
       status: { $in: [OrderStatus.SERVED, OrderStatus.READY] },
@@ -366,6 +430,9 @@ export class WaiterService {
     orderId: string,
     amountReceived: number
   ): Promise<IOrderDocument> {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("waiter cash settlement");
+    }
     const order = await OrderModel.findOne({ _id: orderId, venueId });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order"));
@@ -418,6 +485,18 @@ export class WaiterService {
     orderId: string,
     tableNumber: string
   ) {
+    if (await hasEnabledBillingConnection(venueId)) {
+      const order = await BillingService.order(venueId, orderId);
+      return {
+        venueId,
+        orderId: order._id,
+        orderNumber: order._id,
+        tableNumber,
+        grandTotal: order.totalAmount,
+        items: order.items.map((item) => ({ name: item.name, quantity: item.quantity, total: item.price * item.quantity })),
+        timestamp: new Date().toISOString(),
+      };
+    }
     const order = await OrderModel.findOne({ _id: orderId, venueId });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order"));

@@ -42,6 +42,28 @@ export class MenuItemService {
       throw AppError.notFound(errorMessage.notFound("Venue"));
     }
 
+    if (await hasEnabledBillingConnection(String(venue._id))) {
+      const [{ categories }, { products, totalCount }] = await Promise.all([
+        BillingService.categories(String(venue._id), { active: true }),
+        BillingService.products(String(venue._id), { availableOnly: true, limit: 100 }),
+      ]);
+      return {
+        venue: {
+          id: venue._id,
+          name: venue.name,
+          slug: venue.slug,
+          bannerUrl: venue.bannerUrl,
+          logoUrl: venue.logoUrl,
+          operatingMode: venue.operatingMode,
+          settings: venue.settings,
+          featureFlags: venue.featureFlags,
+        },
+        categories,
+        items: products,
+        totalCount,
+      };
+    }
+
     const categories = await CategoryModel.find({
       venueId: venue._id,
       isActive: true,
