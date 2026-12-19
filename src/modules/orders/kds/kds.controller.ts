@@ -19,7 +19,7 @@ export class KDSController {
   static updateStatus = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
     const { status } = req.body;
-    const data = await KDSService.advanceTicketStatus(venueId, req.params.id as string, status);
+    const data = await KDSService.advanceTicketStatus(venueId, req.params.id as string, status, req.user);
     return responseUtils.success(res, {
       data,
       message: successMessage.orderStatusUpdated,

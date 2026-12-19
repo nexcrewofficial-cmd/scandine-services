@@ -5,6 +5,8 @@ import { stripe } from "../../../config/stripe.js";
 import { AppError, errorMessage } from "../../../shared/constants/messages.constant.js";
 import { OrderStatus, PaymentStatus, PaymentMethod, OrderType } from "@scan-and-dine/shared-types";
 import { publishEvent, EventChannels } from "@scan-and-dine/event-bus";
+import { hasEnabledBillingConnection } from "../billing/billing.config.js";
+import { BillingService } from "../billing/billing.service.js";
 
 export class CheckoutService {
   // Initiates Stripe Payment Intent (Decoupled from MongoDB lock)
@@ -14,6 +16,9 @@ export class CheckoutService {
     tableNumber?: string,
     idempotencyKey?: string
   ) {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("customer online checkout and payment");
+    }
     const cart = await CartModel.findOne({ venueId, customerUUID });
     if (!cart || cart.items.length === 0) {
       throw AppError.badRequest(errorMessage.cartEmpty);
@@ -68,6 +73,9 @@ export class CheckoutService {
     customerUUID: string,
     tableNumber: string
   ) {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("customer cash checkout");
+    }
     const cart = await CartModel.findOne({ venueId, customerUUID });
     if (!cart || cart.items.length === 0) {
       throw AppError.badRequest(errorMessage.cartEmpty);
