@@ -25,12 +25,6 @@ const TransactionSchema = new Schema<ITransactionDocument>(
       taxCollected: { type: Number, required: true },
       tipCollected: { type: Number, default: 0 },
     },
-    stripeData: {
-      chargeId: { type: String },
-      transferId: { type: String },
-      paymentIntentId: { type: String },
-      receiptUrl: { type: String },
-    },
     status: {
       type: String,
       enum: Object.values(TransactionStatus),

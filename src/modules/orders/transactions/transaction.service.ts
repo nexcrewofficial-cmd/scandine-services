@@ -1,7 +1,6 @@
 import { FilterQuery } from "mongoose";
 import { TransactionModel, ITransactionDocument } from "./transaction.model.js";
 import { OrderModel } from "../orders/order.model.js";
-import { stripe } from "../../../config/stripe.js";
 import { AppError, errorMessage } from "../../../shared/constants/messages.constant.js";
 import {
   TransactionType,
@@ -70,7 +69,7 @@ export class TransactionService {
 
     if (search) {
       const regex = new RegExp(escapeRegex(search), "i");
-      query.$or = [{ currency: regex }, { "stripeData.chargeId": regex }, { "stripeData.paymentIntentId": regex }];
+      query.currency = regex;
     }
 
     const total = await TransactionModel.countDocuments(query);
@@ -102,14 +101,6 @@ export class TransactionService {
 
     if (transaction.status === TransactionStatus.FAILED) {
       throw AppError.badRequest(errorMessage.cannotRefundFailed);
-    }
-
-    // Process Stripe Refund if online
-    if (transaction.stripeData?.paymentIntentId) {
-      await stripe.refunds.create({
-        payment_intent: transaction.stripeData.paymentIntentId,
-        reason: "requested_by_customer",
-      });
     }
 
     // Create Refund Ledger Entry

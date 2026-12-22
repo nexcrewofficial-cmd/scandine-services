@@ -1,6 +1,9 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError, errorMessage } from "../constants/messages.constant.js";
 import { UserRole } from "@scan-and-dine/shared-types";
+import jwt from "jsonwebtoken";
+import type { JwtPayload } from "jsonwebtoken";
+import { config } from "../../config/env.js";
 
 export const requireVenueId = (
   req: Request,
@@ -34,14 +37,26 @@ export const requireCustomerDevice = (
   _res: Response,
   next: NextFunction
 ): void => {
-  const deviceUUID = (req.headers["x-device-uuid"] as string) || (req.body?.customerUUID as string);
-
-  if (!deviceUUID) {
-    return next(
-      AppError.badRequest(errorMessage.isRequired("Device identification (x-device-uuid)"))
-    );
+  const authorization = req.headers.authorization;
+  if (!authorization?.startsWith("Bearer ")) {
+    return next(AppError.unauthorized(errorMessage.unauthorized));
   }
-
-  req.customerUUID = deviceUUID;
-  next();
+  try {
+    const decoded = jwt.verify(authorization.slice(7), config.jwt.secret!) as JwtPayload;
+    if (
+      typeof decoded !== "object" ||
+      decoded === null ||
+      !("tokenType" in decoded) ||
+      decoded.tokenType !== "CUSTOMER_DEVICE" ||
+      !("customerUUID" in decoded) ||
+      typeof decoded.customerUUID !== "string"
+    ) {
+      return next(AppError.unauthorized(errorMessage.unauthorized));
+    }
+    req.customerUUID = decoded.customerUUID;
+    req.customerSession = true;
+    next();
+  } catch {
+    next(AppError.unauthorized(errorMessage.tokenExpired));
+  }
 };

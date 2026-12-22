@@ -4,7 +4,7 @@ import { asyncHandler, responseUtils, successMessage } from '../../../shared/mid
 
 export class CustomerController {
   static registerDevice = asyncHandler(async (req: Request, res: Response) => {
-    const data = await CustomerService.registerOrGetDevice(req.body);
+    const data = await CustomerService.registerOrGetDevice();
     return responseUtils.success(res, {
       data,
       message: successMessage.operationSuccess,
@@ -13,7 +13,7 @@ export class CustomerController {
   });
 
   static getFavorites = asyncHandler(async (req: Request, res: Response) => {
-    const deviceUUID = req.headers['x-device-uuid'] as string;
+    const deviceUUID = req.customerUUID!;
     const data = await CustomerService.getFavorites(deviceUUID);
     return responseUtils.success(res, {
       data,

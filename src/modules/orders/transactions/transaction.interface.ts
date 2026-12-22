@@ -9,13 +9,6 @@ export interface ITransactionBreakdown {
   tipCollected: number;
 }
 
-export interface IStripeData {
-  chargeId?: string;
-  transferId?: string;
-  paymentIntentId?: string;
-  receiptUrl?: string;
-}
-
 export interface ITransaction {
   _id?: string;
   venueId: string;
@@ -24,7 +17,6 @@ export interface ITransaction {
   amount: number;
   currency: string;
   breakdown: ITransactionBreakdown;
-  stripeData?: IStripeData;
   status: TransactionStatus;
   createdAt?: Date;
   updatedAt?: Date;

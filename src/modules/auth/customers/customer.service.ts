@@ -1,22 +1,25 @@
-import { CustomerModel, ICustomerDocument } from './customer.model.js';
-import { DeviceAuthDTO, ListResult } from "@scan-and-dine/shared-types";
+import { CustomerModel } from './customer.model.js';
+import { ListResult } from "@scan-and-dine/shared-types";
+import { randomUUID } from "node:crypto";
+import jwt, { SignOptions } from "jsonwebtoken";
+import { config } from "../../../config/env.js";
 
 export class CustomerService {
-  static async registerOrGetDevice(dto: DeviceAuthDTO): Promise<ICustomerDocument> {
-    let customer = await CustomerModel.findOne({ deviceUUID: dto.deviceUUID });
-
-    if (!customer) {
-      customer = await CustomerModel.create({
-        deviceUUID: dto.deviceUUID,
-        phoneNumber: dto.phoneNumber,
-      });
-    } else if (dto.phoneNumber && !customer.phoneNumber) {
-      // Identity linking: OTP phone number binding
-      customer.phoneNumber = dto.phoneNumber;
-      await customer.save();
-    }
-
-    return customer;
+  static async registerOrGetDevice() {
+    const deviceUUID = randomUUID();
+    const customer = await CustomerModel.create({ deviceUUID });
+    const sessionToken = jwt.sign(
+      { customerUUID: deviceUUID, tokenType: "CUSTOMER_DEVICE" },
+      config.jwt.secret!,
+      { expiresIn: config.jwt.expiresIn as SignOptions["expiresIn"] },
+    );
+    return {
+      deviceUUID,
+      sessionToken,
+      name: customer.name,
+      preferredLanguage: customer.preferredLanguage,
+      marketingOptIn: customer.marketingOptIn,
+    };
   }
 
   static async getFavorites(deviceUUID: string): Promise<ListResult<"favorites", string>> {

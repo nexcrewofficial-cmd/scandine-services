@@ -68,8 +68,6 @@ const OrderSchema = new Schema<IOrderDocument>(
       type: String,
       enum: Object.values(PaymentMethod),
     },
-    stripeIdempotencyKey: { type: String, index: true },
-    stripePaymentIntentId: { type: String, index: true },
     timing: {
       placedAt: { type: Date, default: Date.now },
       acceptedAt: { type: Date },

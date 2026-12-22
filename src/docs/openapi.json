@@ -2837,23 +2837,8 @@
       "post": {
         "summary": "Frictionless Guest Device Registration",
         "tags": ["Customer Web"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["deviceUUID"],
-                "properties": {
-                  "deviceUUID": { "type": "string", "example": "dev_98fbc12a" },
-                  "phoneNumber": { "type": "string" }
-                }
-              }
-            }
-          }
-        },
         "responses": {
-          "200": { "description": "Customer profile with loyalty and favorites" }
+          "200": { "description": "New device identity and signed customer session token" }
         }
       }
     },
@@ -2861,7 +2846,7 @@
       "get": {
         "summary": "Get Guest Favorites",
         "tags": ["Customer Web"],
-        "security": [{ "DeviceUUIDHeader": [] }],
+        "security": [{ "BearerAuth": [] }],
         "responses": {
           "200": {
             "description": "List of favorite item IDs",
@@ -4558,7 +4543,7 @@
       "get": {
         "summary": "Get Active Guest Cart",
         "tags": ["Cart & Ordering"],
-        "security": [{ "VenueIdHeader": [], "DeviceUUIDHeader": [] }],
+        "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "responses": {
           "200": { "description": "Cart items and subtotal" }
         }
@@ -4566,7 +4551,7 @@
       "delete": {
         "summary": "Clear Guest Cart",
         "tags": ["Cart & Ordering"],
-        "security": [{ "VenueIdHeader": [], "DeviceUUIDHeader": [] }],
+        "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "responses": {
           "200": { "description": "Cart cleared" }
         }
@@ -4576,7 +4561,7 @@
       "post": {
         "summary": "Add Item to Cart",
         "tags": ["Cart & Ordering"],
-        "security": [{ "VenueIdHeader": [], "DeviceUUIDHeader": [] }],
+        "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -4594,16 +4579,6 @@
         },
         "responses": {
           "200": { "description": "Cart updated" }
-        }
-      }
-    },
-    "/api/v1/checkout/stripe": {
-      "post": {
-        "summary": "Initiate Stripe Card Checkout",
-        "tags": ["Cart & Ordering"],
-        "security": [{ "VenueIdHeader": [], "DeviceUUIDHeader": [] }],
-        "responses": {
-          "200": { "description": "Stripe clientSecret and draft orderId" }
         }
       }
     },
@@ -4683,7 +4658,7 @@
       "post": {
         "summary": "Create Order Directly",
         "tags": ["Orders"],
-        "security": [{ "VenueIdHeader": [] }],
+        "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "responses": {
           "201": { "description": "Order created" }
         }
@@ -5346,15 +5321,6 @@
         }
       }
     },
-    "/api/v1/webhooks/stripe": {
-      "post": {
-        "summary": "Stripe Webhook Listener",
-        "tags": ["Webhooks"],
-        "responses": {
-          "200": { "description": "Webhook received" }
-        }
-      }
-    }
   ,
 "/api/v1/billing/connection": {
       "get": {

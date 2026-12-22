@@ -104,13 +104,15 @@ export class OrderService {
   static async getOrderById(
     venueId: string,
     orderId: string,
+    customerUUID: string,
   ): Promise<IOrderDocument | BillingOrderResponse> {
     if (await hasEnabledBillingConnection(venueId)) {
-      return BillingService.order(venueId, orderId);
+      throw AppError.notFound(errorMessage.notFound("Order"));
     }
     const order = await OrderModel.findOne({
       _id: orderId,
       venueId,
+      customerUUID,
       deletedAt: null,
     });
     if (!order) {

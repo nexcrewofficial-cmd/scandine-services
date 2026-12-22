@@ -22,14 +22,14 @@ export class AuthService {
     };
 
     const accessSignOptions: SignOptions = {
-      expiresIn: config.jwtExpiresIn as SignOptions["expiresIn"],
+      expiresIn: config.jwt.expiresIn as SignOptions["expiresIn"],
     };
-    const accessToken = jwt.sign(payload, config.jwtSecret, accessSignOptions);
+    const accessToken = jwt.sign(payload, config.jwt.secret!, accessSignOptions);
 
     const refreshSignOptions: SignOptions = {
-      expiresIn: config.jwtRefreshExpiresIn as SignOptions["expiresIn"],
+      expiresIn: config.jwt.refreshExpiresIn as SignOptions["expiresIn"],
     };
-    const refreshToken = jwt.sign(payload, config.jwtRefreshSecret, refreshSignOptions);
+    const refreshToken = jwt.sign(payload, config.jwt.refreshSecret!, refreshSignOptions);
 
     return { accessToken, refreshToken };
   }
@@ -202,7 +202,7 @@ export class AuthService {
 
   static async refresh(refreshToken: string): Promise<{ accessToken: string }> {
     try {
-      const decoded = jwt.verify(refreshToken, config.jwtRefreshSecret) as JwtAuthPayload;
+      const decoded = jwt.verify(refreshToken, config.jwt.refreshSecret!) as JwtAuthPayload;
       const user = await UserModel.findById(decoded.userId);
 
       if (!user || !user.isActive || user.role === UserRole.SUPER_ADMIN) {
@@ -217,9 +217,9 @@ export class AuthService {
       };
 
       const accessSignOptions: SignOptions = {
-        expiresIn: config.jwtExpiresIn as SignOptions["expiresIn"],
+        expiresIn: config.jwt.expiresIn as SignOptions["expiresIn"],
       };
-      const accessToken = jwt.sign(payload, config.jwtSecret, accessSignOptions);
+      const accessToken = jwt.sign(payload, config.jwt.secret!, accessSignOptions);
 
       return { accessToken };
     } catch {

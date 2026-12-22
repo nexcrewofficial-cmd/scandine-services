@@ -6,7 +6,10 @@ import { asyncHandler, responseUtils, successMessage } from "../../../shared/mid
 export class OrderController {
   static createOrder = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const data = await OrderService.createOrder(venueId, req.body);
+    const data = await OrderService.createOrder(venueId, {
+      ...req.body,
+      customerUUID: req.customerUUID,
+    });
     return responseUtils.success(res, {
       data,
       message: successMessage.orderCreated,
@@ -27,7 +30,11 @@ export class OrderController {
 
   static getOrder = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    const data = await OrderService.getOrderById(venueId, req.params.id as string);
+    const data = await OrderService.getOrderById(
+      venueId,
+      req.params.id as string,
+      req.customerUUID!,
+    );
     return responseUtils.success(res, {
       data,
       message: successMessage.dataFetched,

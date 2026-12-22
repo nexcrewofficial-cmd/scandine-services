@@ -56,8 +56,6 @@ export interface IOrder {
   financials: IOrderFinancials;
   paymentStatus: PaymentStatus;
   paymentMethod?: PaymentMethod;
-  stripeIdempotencyKey?: string;
-  stripePaymentIntentId?: string;
   timing: IOrderTiming;
   notes?: string;
   serverStaffId?: string;

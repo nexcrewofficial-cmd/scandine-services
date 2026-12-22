@@ -59,7 +59,6 @@ const VenueSchema = new Schema<IVenueDocument>(
       enum: Object.values(SubscriptionStatus),
       default: SubscriptionStatus.TRIAL,
     },
-    stripeAccountId: { type: String },
     settings: {
       taxRate: { type: Number, default: 5 }, // Default 5%
       currency: { type: String, default: 'USD' },

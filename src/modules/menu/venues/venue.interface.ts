@@ -55,7 +55,6 @@ export interface IVenue {
   featureFlags: IFeatureFlags;
   subscriptionTier: SubscriptionTier;
   subscriptionStatus: SubscriptionStatus;
-  stripeAccountId?: string;
   settings: IVenueSettings;
   isActive: boolean;
   createdAt?: Date;

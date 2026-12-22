@@ -88,10 +88,7 @@ app.use(errorHandler);
 // Database Connection
 const connectDB = async () => {
   try {
-    await mongoose.connect(config.mongo.uri, {
-      maxPoolSize: config.mongo.maxPoolSize,
-      serverSelectionTimeoutMS: 5000,
-    });
+    await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 5000 });
     console.log("Connected to db 🚀");
   } catch (err: any) {
     logger.error({ err: err.message }, '❌ MongoDB Connection Failed');

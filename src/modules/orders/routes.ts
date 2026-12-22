@@ -5,7 +5,6 @@ import { checkoutRouter } from "./checkout/checkout.route.js";
 import { kdsRouter } from "./kds/kds.route.js";
 import { transactionRouter } from "./transactions/transaction.route.js";
 import { dashboardRouter } from "./dashboard/dashboard.route.js";
-import { webhookRouter } from "./webhooks/webhook.route.js";
 import { waiterRouter } from "./waiter/waiter.route.js";
 import { billingRouter } from "./billing/billing.route.js";
 
@@ -22,7 +21,6 @@ router.use("/admin/transactions", transactionRouter);
 router.use("/transactions", transactionRouter);
 router.use("/admin/dashboard", dashboardRouter);
 router.use("/dashboard", dashboardRouter);
-router.use("/webhooks", webhookRouter);
 router.use("/billing", billingRouter);
 
 export const orderRoutes = router;

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { AppError, errorMessage } from "../constants/messages.constant.js";
+import { config } from "../../config/env.js";
 
 /**
  * Calculates great-circle distance between two GPS coordinates using the Haversine formula
@@ -40,7 +41,7 @@ export const requireGeofence = (options: GeofenceOptions) => {
 
     if (userLat === null || userLon === null || isNaN(userLat) || isNaN(userLon)) {
       // In development or if device GPS is pending, allow graceful fallback
-      if (process.env.NODE_ENV !== "production") {
+      if (config.nodeEnv !== "production") {
         return next();
       }
       return next(

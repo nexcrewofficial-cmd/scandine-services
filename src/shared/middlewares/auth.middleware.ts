@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { AppError, errorMessage } from "../constants/messages.constant.js";
 import { UserRole, SubscriptionStatus } from "@scan-and-dine/shared-types";
+import { config } from "../../config/env.js";
 
 export interface AuthenticatedUser {
   userId: string;
@@ -17,6 +18,7 @@ declare global {
       user?: AuthenticatedUser;
       venueId?: string;
       customerUUID?: string;
+      customerSession?: boolean;
     }
   }
 }
@@ -32,10 +34,8 @@ export const authenticateJwt = (
   }
 
   const token = authHeader.split(" ")[1];
-  const secret = process.env.JWT_SECRET || "super_secret_jwt_key_change_in_production";
-
   try {
-    const decoded = jwt.verify(token, secret) as AuthenticatedUser;
+    const decoded = jwt.verify(token, config.jwt.secret!) as AuthenticatedUser;
     if (decoded.role === UserRole.SUPER_ADMIN) {
       return next(AppError.forbidden(errorMessage.forbidden));
     }
@@ -44,7 +44,7 @@ export const authenticateJwt = (
       req.venueId = decoded.venueId;
     }
     next();
-  } catch (err) {
+  } catch {
     throw AppError.unauthorized(errorMessage.tokenExpired);
   }
 };
@@ -60,10 +60,8 @@ export const optionalJwt = (
   }
 
   const token = authHeader.split(" ")[1];
-  const secret = process.env.JWT_SECRET || "super_secret_jwt_key_change_in_production";
-
   try {
-    const decoded = jwt.verify(token, secret) as AuthenticatedUser;
+    const decoded = jwt.verify(token, config.jwt.secret!) as AuthenticatedUser;
     if (decoded.role === UserRole.SUPER_ADMIN) {
       return next(AppError.forbidden(errorMessage.forbidden));
     }

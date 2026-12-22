@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { OrderController } from './order.controller.js';
-import { authenticateJwt, requireVenueId, requireRole, optionalJwt } from '@scan-and-dine/shared-middlewares';
+import { authenticateJwt, requireVenueId, requireRole, requireCustomerDevice } from '@scan-and-dine/shared-middlewares';
 import { UserRole } from '@scan-and-dine/shared-types';
 
 const router = Router();
@@ -9,8 +9,8 @@ const router = Router();
 router.post('/call-waiter', requireVenueId, OrderController.callWaiter);
 
 // Customer or Waiter creating order
-router.post('/', requireVenueId, optionalJwt, OrderController.createOrder);
-router.get('/:id', requireVenueId, OrderController.getOrder);
+router.post('/', requireVenueId, requireCustomerDevice, OrderController.createOrder);
+router.get('/:id', requireVenueId, requireCustomerDevice, OrderController.getOrder);
 
 // Protected Staff routes
 router.use(authenticateJwt);

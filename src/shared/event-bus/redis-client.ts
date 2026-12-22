@@ -1,5 +1,6 @@
 import { Redis } from 'ioredis';
 import { logger } from '@scan-and-dine/logger';
+import { config } from '../../config/env.js';
 
 let redisPublisherInstance: Redis | null = null;
 let redisSubscriberInstance: Redis | null = null;
@@ -7,9 +8,9 @@ let redisOnline = false;
 let checkDone = false;
 
 const getRedisConfig = () => ({
-  host: process.env.REDIS_HOST || '127.0.0.1',
-  port: Number(process.env.REDIS_PORT) || 6379,
-  password: process.env.REDIS_PASSWORD || undefined,
+  host: config.redis.host,
+  port: config.redis.port,
+  password: config.redis.password,
   lazyConnect: true,
   enableOfflineQueue: false,
   maxRetriesPerRequest: 0,
