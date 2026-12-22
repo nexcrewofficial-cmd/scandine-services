@@ -26,11 +26,11 @@ This skill governs the addition, modification, or refactoring of any business do
 All business domains are organized under `src/modules/`:
 - `src/modules/auth/`: Staff users, customer accounts, and staff timeclock shifts.
 - `src/modules/menu/`: Venues, categories, menu items, inventory, promos, and physical printers.
-- `src/modules/orders/`: Orders, carts, checkout, KDS, waiter floor map, transactions, and webhooks.
+- `src/modules/orders/`: Orders, billing integration, carts, checkout, KDS, waiter operations, transactions, and dashboard.
 - `src/modules/websockets/`: Real-time WebSocket server and Redis event-bus relay.
 
 ### Self-Contained Feature Directory Structure
-Every feature must reside in its own folder under `src/modules/<domain>/<feature>/`:
+Feature code belongs in `src/modules/<domain>/<feature>/`. Use the files the feature needs; do not add empty or boilerplate files just to satisfy a template:
 
 ```text
 src/modules/<domain>/<feature>/
@@ -48,7 +48,7 @@ src/modules/<domain>/<feature>/
 
 ## 3. Existing Coding Conventions
 
-1. **Double Quotes (`"`) Mandatory**: All imports, strings, object keys, and route paths must be enclosed in double quotes (`"`). Single quotes (`'`) are prohibited.
+1. **Formatting**: Match the style of neighboring files. The repository currently contains mixed quote styles; avoid unrelated formatting churn.
 2. **ESM Import Extensions**: All local file imports must explicitly end with `.js` (e.g., `import { UserModel } from "./user.model.js";`).
 3. **No Redundant Barrel Files**: Never create `index.ts` files inside domain feature folders. Feature files must import directly from their siblings (e.g., `import { OrderModel } from "./order.model.js"`).
 4. **Shared Types Mapping**: Feature enums and interfaces are exported via `src/shared/types/index.ts` for clean alias consumption (`@scan-and-dine/shared-types`).
@@ -92,7 +92,7 @@ export interface ITableDocument extends Omit<ITable, "_id">, Document {}
 
 const TableSchema = new Schema<ITableDocument>(
   {
-    venueId: { type: Schema.Types.ObjectId as any, ref: "Venue", required: true, index: true },
+    venueId: { type: Schema.Types.ObjectId, ref: "Venue", required: true, index: true },
     tableNumber: { type: String, required: true, trim: true },
     capacity: { type: Number, required: true, min: 1 },
     status: { type: String, enum: Object.values(TableStatus), default: TableStatus.EMPTY },
@@ -126,7 +126,10 @@ import { generateAPIError, errorMessage } from "../../../shared/middlewares/inde
 import { publishEvent, EventChannels } from "../../../shared/event-bus/index.js";
 
 export class TableService {
-  static async createTable(venueId: string, data: any): Promise<ITableDocument> {
+  static async createTable(
+    venueId: string,
+    data: Pick<ITable, "tableNumber" | "capacity">,
+  ): Promise<ITableDocument> {
     const existing = await TableModel.findOne({ venueId, tableNumber: data.tableNumber, deletedAt: null });
     if (existing) {
       return await generateAPIError(errorMessage.alreadyExists("Table number"), 400);
@@ -191,16 +194,16 @@ export const tableRouter = router;
 ## 5. Rules That Must Be Followed
 
 1. **Controllers Never Query MongoDB Directly**: Controllers only unpack requests, invoke services, and serialize JSON responses.
-2. **Never Call External Webhooks from Services Synchronously**: Always decouple notifications and thermal printing via `publishEvent(EventChannels.*)`.
+2. **Decouple Notifications and Printing**: Publish notification and thermal-print events through `publishEvent(EventChannels.*)`. Use established provider clients for request/response integrations such as billing.
 3. **Always Scope by `venueId`**: Never execute queries without `{ venueId }` unless performing an authorized Super Admin global query.
-4. **Error Generation & Message Constants**: Always trigger operational errors using `return await generateAPIError(errorMessage.<key>, statusCode)`. Never throw raw untyped Error objects or hardcode static strings.
+4. **Errors & Message Constants**: Follow neighboring code: use `AppError` helpers or `generateAPIError` with centralized messages. Never introduce raw untyped errors or hardcode user-facing operational messages.
 
 ---
 
 ## 6. Common Mistakes to Avoid
 
 - ❌ Creating `index.ts` files inside feature subfolders that cause circular dependency deadlocks.
-- ❌ Using single quotes (`'`) anywhere in TypeScript code.
+- ❌ Reformatting unrelated files while implementing a feature.
 - ❌ Hardcoding string error messages like `throw new Error("Table not found")` instead of `return await generateAPIError(errorMessage.notFound("Table"), 404)`.
 - ❌ Prefixing sub-routes with `/api/v1` in `*.route.ts` files.
 - ❌ Forgetting the `.js` extension when importing local files in ESM mode.

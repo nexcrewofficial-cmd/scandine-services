@@ -41,13 +41,13 @@ This skill governs:
 
 ## 3. Existing Coding Conventions
 
-1. **Double Quotes (`"`) Mandatory**: All endpoint paths, HTTP verbs, error messages, and JSON keys must use double quotes (`"`).
+1. **Formatting**: Match the formatting of the file being changed. The repository currently contains mixed quote styles; do not reformat unrelated code.
 2. **Master Routing `/api/v1` Standard**:
    - Sub-route files define relative paths (e.g. `router.get("/floor-map", ...)`).
    - Domain routers group sub-routes (e.g. `router.use("/waiter", waiterRouter)`).
    - `server.ts` mounts domain routers once under `/api/v1` (e.g. `app.use("/api/v1", orderRoutes)`).
    - **Never write `/api/v1/` inside sub-route files.**
-3. **No Manual Try/Catch in Controllers**: Every controller method must be wrapped in `errorWrapper`.
+3. **No Manual Try/Catch in Controllers**: Every asynchronous controller method must use the established `asyncHandler` or `errorWrapper` wrapper used by that feature.
 4. **Zero Hardcoded Messages**: Always use `successMessage.<key>`, `successMessage.<builder>()`, `errorMessage.<key>`, or `errorMessage.<builder>()`.
 5. **Strict TypeScript Typing (Zero `any` Standard)**:
    - Never use `as any` or raw untyped `any` when proper types or interfaces can be declared or reused.
@@ -241,5 +241,5 @@ Whenever you introduce or modify API routes:
 - ❌ Writing `/api/v1` inside route definition files.
 - ❌ Manually formatting JSON responses with `res.status(200).json({ ok: true, data })` instead of using `responseUtils.success`.
 - ❌ Hardcoding plain strings like `"Order not found"` instead of `errorMessage.notFound("Order")`.
-- ❌ Using single quotes (`'`) for string literals.
+- ❌ Reformatting unrelated files to enforce a quote style that the repository does not consistently use.
 - ❌ Throwing raw JavaScript `Error` objects instead of `AppError`.

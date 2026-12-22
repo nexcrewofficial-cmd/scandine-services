@@ -21,7 +21,7 @@ scan-and-dine-backend/
 │   ├── modules/                                  # ── BUSINESS DOMAIN MODULES (Feature Folders) ──
 │   │   ├── auth/                                 # auth/, users/, customers/, shifts/ (each holds own model, service, controller, interfaces, enums)
 │   │   ├── menu/                                 # venues/, categories/, menu-items/, inventory/, promos/, printers/
-│   │   ├── orders/                               # orders/, cart/, transactions/, checkout/, kds/, dashboard/, webhooks/
+│   │   ├── orders/                               # orders/, billing/, cart/, transactions/, checkout/, kds/, dashboard/, waiter/
 │   │   └── websockets/                           # Socket.io real-time server & event-bus bridge
 │   │
 │   ├── shared/                                   # ── REUSABLE SHARED INFRASTRUCTURE ──
@@ -31,9 +31,9 @@ scan-and-dine-backend/
 │   │   ├── event-bus/                            # Redis Pub/Sub client with silent local in-memory fallback
 │   │   └── logger/                               # Pino JSON structured logging & HTTP request tracing
 │   │
-│   ├── config/                                   # Centralized environment & payment gateway configs
+│   ├── config/                                   # Centralized environment configuration
 │   ├── docs/                                     # OpenAPI / Swagger specification JSON
-│   └── server.ts                                 # Unified server entrypoint (Port 3000 or Microservice runner)
+│   └── server.ts                                 # Unified server entrypoint (configured PORT or microservice runner)
 │
 ├── .env.example                                  # Environment variables template
 ├── package.json                                  # Single consolidated package.json
@@ -122,7 +122,7 @@ Each domain module under `src/modules/<domain>/routes.ts` exports a single maste
 ## 4. Execution Modes: Unified Dev vs Microservices
 
 ### A. Unified Dev Server (Default: `npm run dev`)
-In local development, all modules, Swagger docs, and WebSockets run on **Port 3000**:
+In local development, all modules, Swagger docs, and WebSockets run on `PORT` (default `8080`):
 * **Base REST API**: `http://localhost:3000/api/v1/`
 * **Swagger UI**: `http://localhost:3000/api/docs`
 * **WebSockets**: `ws://localhost:3000`
@@ -147,7 +147,7 @@ To run any domain as an isolated microservice on its dedicated port:
 ## 6. Real-Time WebSocket Rooms & Events
 
 * **Namespaces / Rooms**: `venue:{venueId}`, `kds:{venueId}`, `waiter:{venueId}`, `table:{venueId}:{tableNumber}`, `order:{orderId}`
-* **Events**: `ORDER_CREATED`, `ORDER_STATUS_CHANGED`, `FOOD_READY`, `TABLE_CALL_WAITER`, `ITEM_86ED`, `ITEM_RESTOCKED`, `CART_SESSION_UPDATED`
+* **Events**: Use constants from `src/shared/event-bus/channels.ts`, including `ORDER_CREATED`, `ORDER_STATUS_CHANGED`, `FOOD_READY`, `TABLE_CALL_WAITER`, `ITEM_OUT_OF_STOCK`, `ITEM_RESTOCKED`, and `CART_SESSION_UPDATED`. `ITEM_86ED` is a legacy compatibility alias; do not use it in new code.
 
 ---
 
@@ -157,9 +157,8 @@ To run any domain as an isolated microservice on its dedicated port:
 All asynchronous controller handlers must be wrapped in `errorWrapper` (or its alias `asyncHandler`).
 This standard ensures:
 1. Every async operation runs inside a standardized `try/catch` execution wrapper.
-2. Immediate terminal debugging is printed via `console.error("❌ Controller Error:", ...)`, including third-party API payloads (`err.response?.data`).
-3. Structured logging is sent via `logger.error(...)`.
-4. The error is cleanly forwarded to Express centralized error handling via `next(err)` without unhandled Promise rejections.
+2. Sensitive request/response bodies and credentials are not logged. Log only the minimum sanitized diagnostic context needed.
+3. Errors are forwarded to centralized Express error handling without exposing internal details to clients.
 
 ```typescript
 import { Request, Response } from "express";
@@ -206,8 +205,7 @@ All controller handlers return standardized responses using `responseUtils.succe
 
 ## 9. String Formatting & Quotation Standard
 
-* **Double Quotes (`"`) Mandatory**: All string literals across the entire codebase (imports, routes, logs, object properties, return messages, enums, etc.) must be written inside double quotes (`"`).
-* Avoid single quotes (`'`) in any TypeScript/JavaScript source files.
+* **Formatting**: Source files currently contain mixed quote styles. Match the touched file and avoid broad formatting churn.
 
 ---
 
@@ -255,7 +253,7 @@ All controller handlers return standardized responses using `responseUtils.succe
     status: 201,
   });
   ```
-* **Double Quotes (`"`) Mandatory**: Every message definition inside `messages.constant.ts` and codebase must strictly use double quotes.
+* **Centralized Messages**: Use existing message constants/builders; follow the touched file's quote style.
 
 ---
 

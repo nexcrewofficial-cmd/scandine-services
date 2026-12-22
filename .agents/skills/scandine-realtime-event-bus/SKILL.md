@@ -39,7 +39,7 @@ This skill instructs agents on:
 
 ## 3. Existing Coding Conventions
 
-1. **Double Quotes (`"`) Mandatory**: All channel enum values, socket room identifiers, and event names must be enclosed in double quotes (`"`).
+1. **Formatting**: Match the touched file's existing style. Use the shared `EventChannels` constants regardless of quote style.
 2. **Never Use Raw String Channels**: Always use `EventChannels.<CHANNEL_NAME>`. Never pass plain strings like `"ORDER_CREATED"`.
 3. **Multi-Tenancy Enforced on Every Event**: All event payloads must extend `BaseEventPayload` and include `venueId: string`.
 4. **Domain Payload Placement Rule**:

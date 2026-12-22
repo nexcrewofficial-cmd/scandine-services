@@ -43,7 +43,7 @@ This skill instructs agents on:
 
 ## 3. Existing Coding Conventions
 
-1. **Double Quotes (`"`) Mandatory**: All model names, collection options, and schema types must be enclosed in double quotes (`"`).
+1. **Formatting**: Match the touched file's existing style. Schema correctness and explicit types take priority over quote-style differences.
 2. **Document Interface Typing Standard**:
    Always extend the domain interface using `Omit<IEntity, "_id">, Document`:
    ```typescript
@@ -66,7 +66,7 @@ export interface IExampleEntityDocument extends Omit<IExampleEntity, "_id">, Doc
 const ExampleEntitySchema = new Schema<IExampleEntityDocument>(
   {
     venueId: {
-      type: Schema.Types.ObjectId as any,
+      type: Schema.Types.ObjectId,
       ref: "Venue",
       required: true,
       index: true,
@@ -85,7 +85,7 @@ const ExampleEntitySchema = new Schema<IExampleEntityDocument>(
     // Embedded subdocuments for tightly-coupled child items
     items: [
       {
-        itemId: { type: Schema.Types.ObjectId as any, ref: "MenuItem", required: true },
+        itemId: { type: Schema.Types.ObjectId, ref: "MenuItem", required: true },
         quantity: { type: Number, required: true, min: 1 },
       },
     ],
@@ -120,7 +120,7 @@ export const ExampleEntityModel = mongoose.model<IExampleEntityDocument>(
 ## 5. Architectural Rules & Safety Principles
 
 ### A. Tenant Isolation is Mandatory
-Every database query in business services must include `{ venueId }` in its filter query:
+Every tenant-owned database operation must be scoped by `{ venueId }` where applicable. Venue discovery, authorized platform-wide operations, and carefully constrained aggregations may use different filters; document and verify those exceptions:
 ```typescript
 // ✅ CORRECT: Multi-tenant safe
 const order = await OrderModel.findOne({ _id: orderId, venueId, deletedAt: null });
@@ -177,7 +177,7 @@ await TransactionModel.create({
 
 - ❌ Querying records without `deletedAt: null` in read operations, causing soft-deleted items to reappear.
 - ❌ Omitting `trim: true` or `lowercase: true` on unique string fields like emails, slugs, and SKUs.
-- ❌ Using single quotes (`'`) for collection and model declarations.
+- ❌ Querying tenant-owned documents by resource ID alone when the operation must enforce venue ownership.
 - ❌ Using `.populate()` indiscriminately in high-frequency loops; instead use selective projection (`.populate("serverStaffId", "firstName lastName")`).
 - ❌ Hard-deleting order records or financial transactions.
 

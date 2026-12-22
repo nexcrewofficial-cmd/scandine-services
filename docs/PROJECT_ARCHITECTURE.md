@@ -14,7 +14,7 @@ Scan & Dine is architected as a **Clean Modular Monolith (Microservices-Ready)**
 ### Architecture Highlights
 - **Consolidated Modular Root**: Single consolidated `package.json` and unified `tsconfig.json` avoiding fragile npm/yarn/pnpm workspace symlink overhead.
 - **Dual Execution Modes**:
-  1. **Unified Dev Mode (`SERVICE_NAME=ALL`)**: Boots all modules (Auth, Menu, Orders), WebSockets, and Swagger UI together on port `3000`.
+  1. **Unified Mode (`SERVICE_NAME=ALL`)**: Boots all modules (Auth, Menu, Orders), WebSockets, and Swagger UI together on `PORT` (default `8080`, as configured in `src/config/env.ts`).
   2. **Microservice Runner Mode (`SERVICE_NAME=AUTH|MENU|ORDERS|WS`)**: Boots any domain independently on its dedicated port (`3001`, `3002`, `3003`, `3005`).
 - **Feature Folders (SRP)**: Each business capability lives in its own self-contained folder under `src/modules/<domain>/<feature>/`. Redundant module-level barrel files are strictly prohibited.
 - **Event-Driven Pub/Sub**: Real-time cross-module communication is decoupled through Redis Pub/Sub (`src/shared/event-bus/`) with an automatic, silent in-memory Node.js `EventEmitter` fallback for offline local development.
@@ -46,12 +46,11 @@ scan-and-dine-monorepo/
 │   │   ├── orders/                               # Orders, Cart, Floor, KDS & Payments
 │   │   │   ├── orders/                           # Central order schema, state machine, financial ledger
 │   │   │   ├── cart/                             # Live customer cart sessions and table cart synchronization
-│   │   │   ├── checkout/                         # Stripe PaymentIntent creation & Cash/Pay-Later orders
+│   │   │   ├── checkout/                         # Checkout flows
 │   │   │   ├── kds/                              # Kitchen Display System SLA timers, Kanban, station routing
 │   │   │   ├── waiter/                           # Floor map aggregation, staff POS order punch, PIN voids
 │   │   │   ├── transactions/                     # Financial ledger, platform fee splits, tips, settlements
 │   │   │   ├── dashboard/                        # Venue analytics, sales velocity, hourly metrics
-│   │   │   ├── webhooks/                         # Stripe webhook handlers (raw payload signature verify)
 │   │   │   └── routes.ts                         # Orders master router (exports orderRoutes)
 │   │   │
 │   │   └── websockets/                           # ── REALTIME WEB-SOCKET LAYER ──
@@ -65,7 +64,7 @@ scan-and-dine-monorepo/
 │   │   ├── types/                                # Re-exported canonical TypeScript types and enums
 │   │   └── utils/                                # responseUtils standard envelope helpers
 │   │
-│   ├── config/                                   # Environment validation, Stripe, and server configs
+│   ├── config/                                   # Environment and server configuration
 │   ├── docs/                                     # OpenAPI 3.0 specification (`openapi.json`)
 │   └── server.ts                                 # Main application bootstrap and router mounting
 │
@@ -294,10 +293,9 @@ return await generateAPIError(errorMessage.notFound("Order"), 404);
 
 ## 9. External Integrations
 
-1. **Stripe API (v17.3.1)**:
-   - Dynamic PaymentIntent creation with client secrets (`/checkout/stripe`).
-   - Signature verification using raw binary payload at `POST /api/v1/webhooks/stripe`.
-   - Idempotency key tracking via `stripeIdempotencyKey`.
+1. **Billing Server Integration**:
+   - Server-to-server requests use the configured `BILLING_BASE_URL`, per-venue encrypted credentials, API-key and HMAC authentication, request timeouts, and Zod-validated provider responses.
+   - See `src/modules/orders/billing/` and `docs/BILLING_FRONTEND_INTEGRATION.md` for the current integration implementation and contract.
 2. **Thermal ESC/POS Printers**:
    - Formatted slip generator for kitchen order slips (KOT).
    - Real-time broadcast to local hardware print agents via `KOT_PRINT_REQUESTED` and `BILL_PRINT_REQUESTED`.
@@ -308,7 +306,7 @@ return await generateAPIError(errorMessage.notFound("Order"), 404);
 
 ## 10. Development Conventions & Strict Rules
 
-1. **Double Quotes (`"`) Mandatory**: All string literals (imports, routes, logs, message builders, enums) must strictly use double quotes (`"`). Single quotes (`'`) are prohibited.
+1. **Formatting**: Existing source uses mixed quote styles. Match the touched file and avoid reformatting unrelated files.
 2. **Clean Feature Folders**: Feature files (`*.model.ts`, `*.service.ts`, `*.controller.ts`, `*.route.ts`, `*.interface.ts`, `*.enum.ts`, `*.validation.ts`) must live together inside their feature directory. Never introduce unnecessary barrel files.
 3. **No Direct DB Calls from Controllers**: Controllers only deserialize requests, invoke services, and serialize JSON responses. Database queries live exclusively in services.
 4. **No Restaurant Slang**: Never use terms like `"86"`. Always use descriptive naming like `item-availability`, `toggleItemAvailability`, `ITEM_OUT_OF_STOCK`.

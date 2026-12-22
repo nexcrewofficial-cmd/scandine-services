@@ -43,7 +43,7 @@ This skill instructs agents on:
 
 ## 3. Existing Coding Conventions
 
-1. **Double Quotes (`"`) Mandatory**: All role names, error strings, token keys, and header names must use double quotes (`"`).
+1. **Formatting**: Match the touched file's existing style; quote style does not change security semantics.
 2. **Never Return Hash Secrets in Projections**:
    When querying `User`, never return `passwordHash` or `pinCodeHash` in API responses:
    ```typescript
@@ -197,4 +197,4 @@ if (distance > venue.settings.geofenceRadiusMeters) {
 - ❌ Hardcoding plain text PIN codes in database seeds or queries.
 - ❌ Trusting customer UUIDs without attaching `requireCustomerDevice`.
 - ❌ Forgetting `requireActiveSubscription` on premium venue admin operations.
-- ❌ Using single quotes (`'`) for role enums or permission checks.
+- ❌ Treating quote style as a substitute for validation, authentication, authorization, or tenant checks.

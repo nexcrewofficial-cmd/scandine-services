@@ -14,7 +14,7 @@ scan-and-dine-backend/
 │   ├── modules/                       # ── BUSINESS DOMAINS (Feature Folders) ──
 │   │   ├── auth/                      # auth/, users/, customers/, shifts/ (each holds its own model, service, routes, interfaces, enums)
 │   │   ├── menu/                      # venues/, categories/, menu-items/, inventory/, promos/, printers/
-│   │   ├── orders/                    # orders/, cart/, transactions/, checkout/, kds/, dashboard/, webhooks/
+│   │   ├── orders/                    # orders/, billing/, cart/, transactions/, checkout/, kds/, dashboard/, waiter/
 │   │   └── websockets/                # Real-time Socket.io floor & kitchen event bus relay
 │   │
 │   ├── shared/                        # ── SHARED INFRASTRUCTURE ──
@@ -23,9 +23,9 @@ scan-and-dine-backend/
 │   │   ├── event-bus/                 # Pub/Sub layer (Redis with silent local fallback)
 │   │   └── logger/                    # Pino structured JSON logging & HTTP tracing
 │   │
-│   ├── config/                        # Unified environment & payment configurations
+│   ├── config/                        # Unified environment configuration
 │   ├── docs/                          # OpenAPI / Swagger JSON specification
-│   └── server.ts                      # Main entrypoint (Port 3000 unified or microservice runner)
+│   └── server.ts                      # Main entrypoint (configured PORT or microservice runner)
 │
 ├── .env.example                       # Environment configuration template
 ├── package.json                       # Single consolidated package.json
@@ -47,16 +47,16 @@ Copy `.env.example` to `.env`:
 cp .env.example .env
 ```
 
-### 3. Start Dev Server (Unified Mode - Port 3000)
-Boots all APIs, Swagger docs, and WebSockets together on **Port 3000** in one second:
+### 3. Start Dev Server (Unified Mode)
+Boots all APIs, Swagger docs, and WebSockets together on the configured `PORT` (default **8080**):
 ```bash
 npm run dev
 ```
 
-* **Base REST API**: `http://localhost:3000/api/v1/`
-* **Swagger Docs**: `http://localhost:3000/api/docs`
-* **WebSockets**: `ws://localhost:3000` (attached on same port)
-* **Health Check**: `http://localhost:3000/api/v1/health`
+* **Base REST API**: `http://localhost:8080/api/v1/` (or the configured `PORT`)
+* **Swagger Docs**: `http://localhost:8080/api/docs` (or the configured `PORT`)
+* **WebSockets**: `ws://localhost:8080` (attached on same port)
+* **Health Check**: `http://localhost:8080/api/v1/health`
 
 ---
 
