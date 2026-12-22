@@ -290,6 +290,18 @@ export class BillingService {
     });
   }
 
+  static async createCustomerOrder(
+    venueId: string,
+    body: BillingCreateOrder,
+  ) {
+    const provider = await this.provider(venueId);
+    const items = await this.normalizeItems(provider, body.items);
+    return provider.request("POST", "orders", billingOrderResponse, {
+      ...body,
+      items,
+    });
+  }
+
   static async editOrder(venueId: string, id: string, body: BillingEditOrder) {
     const provider = await this.provider(venueId);
     const current = await provider.request(

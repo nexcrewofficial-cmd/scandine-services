@@ -28,9 +28,45 @@ export class OrderService {
   static async createOrder(
     venueId: string,
     dto: CreateOrderDTO,
-  ): Promise<IOrderDocument> {
+  ): Promise<IOrderDocument | BillingOrderResponse> {
     if (await hasEnabledBillingConnection(venueId)) {
-      return BillingService.unsupportedOperation("order create mapping");
+      if (!dto.tableNumber) {
+        throw AppError.badRequest(errorMessage.isRequired("Table number"));
+      }
+      const items = await Promise.all(dto.items.map(async (item) => {
+        const product = await BillingService.product(venueId, item.menuItemId);
+        const selectedOptions = (item.modifiersSelected ?? []).map((modifier) => {
+          const optionId = product.options?.findIndex(
+            (group) => group.label === modifier.groupName,
+          ) ?? -1;
+          const choiceId = optionId >= 0
+            ? product.options?.[optionId].choices.findIndex(
+                (choice) => choice.label === modifier.optionName,
+              ) ?? -1
+            : -1;
+          if (optionId < 0 || choiceId < 0) {
+            throw AppError.badRequest(errorMessage.invalid("Modifier selection"));
+          }
+          return {
+            optionId: String(optionId),
+            choiceId: String(choiceId),
+            optionLabel: modifier.groupName,
+            choiceLabel: modifier.optionName,
+            priceModifier: product.options?.[optionId].choices[choiceId].priceModifier ?? 0,
+          };
+        });
+        return {
+          menuItemId: item.menuItemId,
+          quantity: item.quantity,
+          selectedOptions,
+          ...(item.specialInstructions ? { notes: item.specialInstructions } : {}),
+        };
+      }));
+      return BillingService.createCustomerOrder(venueId, {
+        tableNumber: dto.tableNumber,
+        items,
+        ...(dto.notes ? { description: dto.notes } : {}),
+      });
     }
     const financials = OrderUtils.calculateFinancials(dto.items);
     const orderNumber = OrderUtils.generateOrderNumber();
