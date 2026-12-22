@@ -9,12 +9,16 @@ const router = Router();
 router.get("/:venueSlug", VenueController.getPublicVenue);
 router.get("/public/:venueSlug", VenueController.getPublicVenue);
 
-// Protected admin routes
+// Waiters may read venue settings; updates stay admin/manager-only.
 router.use(authenticateJwt);
 router.use(requireVenueId);
-router.use(requireRole(UserRole.VENUE_ADMIN, UserRole.MANAGER));
 
-router.get("/", VenueController.getSettings);
+router.get(
+  "/",
+  requireRole(UserRole.VENUE_ADMIN, UserRole.MANAGER, UserRole.WAITER),
+  VenueController.getSettings,
+);
+router.use(requireRole(UserRole.VENUE_ADMIN, UserRole.MANAGER));
 router.put("/", VenueController.updateSettings);
 router.patch("/", VenueController.updateSettings);
 

@@ -7,12 +7,16 @@ import { UserRole } from "@scan-and-dine/shared-types";
 
 const router = Router();
 
-// Protected admin routes
+// Waiters may read categories; category changes stay admin/manager-only.
 router.use(authenticateJwt);
 router.use(requireVenueId);
-router.use(requireRole(UserRole.VENUE_ADMIN, UserRole.MANAGER));
 
-router.get("/", CategoryController.list);
+router.get(
+  "/",
+  requireRole(UserRole.VENUE_ADMIN, UserRole.MANAGER, UserRole.WAITER),
+  CategoryController.list,
+);
+router.use(requireRole(UserRole.VENUE_ADMIN, UserRole.MANAGER));
 router.post("/", validateRequest({ body: createCategorySchema }), CategoryController.create);
 router.put("/:id", validateRequest({ params: idParamsSchema, body: updateCategorySchema }), CategoryController.update);
 router.delete("/:id", validateRequest({ params: idParamsSchema }), CategoryController.delete);
