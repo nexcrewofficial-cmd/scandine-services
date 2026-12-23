@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import type { z } from "zod";
 import { generateAPIError } from "../../../shared/middlewares/app-error.js";
 import { errorMessage } from "../../../shared/constants/messages.constant.js";
@@ -23,6 +23,7 @@ export class HmacBillingProvider implements BillingProvider {
     body?: unknown,
     query: BillingQuery = {},
   ): Promise<T> {
+    const requestId = randomUUID();
     const url = new URL(
       `${this.connection.baseUrl.replace(/\/$/, "")}/${path}`,
     );
@@ -31,11 +32,8 @@ export class HmacBillingProvider implements BillingProvider {
     }
     const rawBody = body === undefined ? "" : JSON.stringify(body);
     const timestamp = Date.now().toString();
-    const restaurantId = this.connection.restaurantId || "";
     const signature = createHmac("sha256", this.connection.hmacSecret)
-      .update(
-        `${timestamp}.${restaurantId}.${method}.${url.pathname}${url.search}.${rawBody}`,
-      )
+      .update(`${timestamp}.${method}.${url.pathname}${url.search}.${rawBody}`)
       .digest("hex");
     const maskedApiKey =
       this.connection.apiKey.length > 8
@@ -44,15 +42,14 @@ export class HmacBillingProvider implements BillingProvider {
     if (config.billing.debug) {
       console.info("[Billing Debug] Outbound request", {
         method,
-        url: url.toString(),
+        path: `${url.pathname}${url.search}`,
         headers: {
           "Content-Type": "application/json",
           "X-API-Key": maskedApiKey,
           "X-Timestamp": timestamp,
           "X-Signature": "<generated; redacted>",
-          "X-Restaurant-Id": restaurantId || "<omitted>",
         },
-        body: path.startsWith("orders") ? "<omitted for privacy>" : rawBody,
+        body: body === undefined ? "<none>" : "<omitted for privacy>",
       });
     }
     let response: Response;
@@ -67,26 +64,25 @@ export class HmacBillingProvider implements BillingProvider {
           "X-API-Key": this.connection.apiKey,
           "X-Timestamp": timestamp,
           "X-Signature": signature,
-          ...(restaurantId ? { "X-Restaurant-Id": restaurantId } : {}),
         },
         ...(body !== undefined ? { body: rawBody } : {}),
       });
       responseText = await response.text();
       if (config.billing.debug) {
         console.info("[Billing Debug] Provider response", {
-          url: url.toString(),
+          path: `${url.pathname}${url.search}`,
           status: response.status,
           statusText: response.statusText,
-          body: path.startsWith("orders")
-            ? "<omitted for privacy>"
-            : responseText || "<empty response body>",
+          responseBytes: Buffer.byteLength(responseText),
         });
       }
     } catch (error) {
-      console.error(
-        "Billing request failed before a response was received",
-        error,
-      );
+      console.error("Billing request failed before a response was received", {
+        requestId,
+        method,
+        path,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      });
       const timeout =
         error instanceof Error &&
         (error.name === "TimeoutError" || error.name === "AbortError");
@@ -101,11 +97,12 @@ export class HmacBillingProvider implements BillingProvider {
       try {
         payload = JSON.parse(responseText);
       } catch {
-        console.error(
-          `Billing server returned HTTP ${response.status} ${response.statusText}`,
-        );
-        console.error("Billing server response body (raw):");
-        console.error(responseText);
+        console.error("Billing server returned invalid JSON", {
+          requestId,
+          method,
+          path,
+          status: response.status,
+        });
         return await generateAPIError(
           errorMessage.invalid("Billing response"),
           502,
@@ -113,11 +110,13 @@ export class HmacBillingProvider implements BillingProvider {
       }
     }
     if (!response.ok) {
-      console.error(
-        `Billing server returned HTTP ${response.status} ${response.statusText}`,
-      );
-      console.error("Billing server response body (raw):");
-      console.error(responseText || "<empty response body>");
+      console.error("Billing server rejected request", {
+        requestId,
+        method,
+        path,
+        status: response.status,
+        statusText: response.statusText,
+      });
       const safeStatus = [400, 403, 404, 409, 422, 429].includes(
         response.status,
       )
@@ -139,11 +138,12 @@ export class HmacBillingProvider implements BillingProvider {
     }
     const parsed = schema.safeParse(payload);
     if (!parsed.success) {
-      console.error(
-        `Billing server returned HTTP ${response.status} ${response.statusText}`,
-      );
-      console.error("Billing server response body (raw):");
-      console.error(responseText || "<empty response body>");
+      console.error("Billing server returned an unexpected response shape", {
+        requestId,
+        method,
+        path,
+        status: response.status,
+      });
       return await generateAPIError(
         errorMessage.invalid("Billing response"),
         502,

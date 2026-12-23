@@ -7,8 +7,7 @@ import { UserRole } from "@scan-and-dine/shared-types";
 
 const router = Router();
 
-// Public route for Customer Web (supports both /:venueSlug and /public/:venueSlug)
-router.get("/:venueSlug", MenuItemController.getPublicMenu);
+// Explicit public route for Customer Web.
 router.get("/public/:venueSlug", MenuItemController.getPublicMenu);
 
 // Protected routes (Admin, Manager, Kitchen)

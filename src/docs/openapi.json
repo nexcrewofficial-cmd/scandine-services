@@ -147,6 +147,10 @@
                     "message": { "type": "string", "description": "Safe validation message for the field." }
                   }
                 }
+              },
+              "activeOrdersCount": {
+                "type": "integer",
+                "minimum": 0
               }
             }
           }
@@ -1702,7 +1706,8 @@
           "restaurantId": {
             "type": "string",
             "pattern": "^[a-fA-F0-9]{24}$",
-            "description": "Required for shared SaaS keys. Omit only for a per-restaurant key."
+            "deprecated": true,
+            "description": "Legacy metadata only. Per-shop API keys identify the restaurant; this value is not sent to the billing integration."
           },
           "apiKey": {
             "type": "string",
@@ -1740,7 +1745,9 @@
           },
           "restaurantId": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "deprecated": true,
+            "description": "Legacy metadata only; the billing integration resolves tenant scope from the API key."
           },
           "updatedAt": {
             "type": "string",
@@ -5366,8 +5373,7 @@
         }
       }
     },
-  ,
-"/api/v1/billing/connection": {
+    "/api/v1/billing/connection": {
       "get": {
         "tags": [
           "Billing Integration"
