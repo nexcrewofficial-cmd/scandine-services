@@ -132,7 +132,24 @@
         "properties": {
           "success": { "type": "boolean", "enum": [false] },
           "message": { "type": "string" },
-          "data": { "description": "Optional error data, included only when supplied.", "nullable": true }
+          "data": {
+            "description": "Optional error data, included only when supplied. Zod validation failures include field-level details.",
+            "nullable": true,
+            "type": "object",
+            "properties": {
+              "details": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["path", "message"],
+                  "properties": {
+                    "path": { "type": "string", "description": "Dot-separated field path, such as pinCode or items.0.name." },
+                    "message": { "type": "string", "description": "Safe validation message for the field." }
+                  }
+                }
+              }
+            }
+          }
         }
       },
       "createTable": {
@@ -3130,7 +3147,23 @@
             }
           },
           "400": {
-            "description": "Invalid staff data or unsupported role"
+            "description": "Input validation failed. The request must include firstName and lastName, a valid email, a six digit numeric pinCode, and an assignable role (MANAGER, CASHIER, WAITER or KITCHEN_STAFF). Optional fields must match their documented types and enums.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "Input validation failed",
+                  "data": {
+                    "details": [
+                      { "path": "pinCode", "message": "PIN must be exactly 6 digits" }
+                    ]
+                  }
+                }
+              }
+            }
           },
           "403": {
             "description": "Caller or target role is not authorized"
@@ -4095,6 +4128,18 @@
           }
         },
         "description": "Only documented editable fields are accepted. Unknown fields, venueId, deletedAt, timestamps and MongoDB operators are rejected. Nested updates preserve unspecified sibling fields."
+      }
+    },
+    "/api/v1/menu-items/public/{venueSlug}": {
+      "get": {
+        "summary": "Public Menu Catalog & Categories",
+        "tags": ["Customer Web"],
+        "parameters": [{ "name": "venueSlug", "in": "path", "required": true, "schema": { "type": "string", "example": "pizza-palace" } }],
+        "responses": {
+          "200": { "description": "Venue info, categories, and available items" },
+          "404": { "description": "Venue not found" },
+          "502": { "description": "Billing integration unavailable or rejected the request" }
+        }
       }
     },
     "/api/v1/menu-items/{id}": {

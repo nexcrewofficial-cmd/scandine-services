@@ -16,6 +16,12 @@ export const errorHandler = (
     responseUtils.error(res, {
       status: 400,
       message: errorMessage.validationFailed,
+      data: {
+        details: err.issues.map((issue) => ({
+          path: issue.path.map(String).join("."),
+          message: issue.message,
+        })),
+      },
     });
     return;
   }
