@@ -4749,7 +4749,7 @@
       },
       "post": {
         "summary": "Create a customer order",
-        "description": "Send name, countryCode and phoneNumber on the first order without Authorization to create a guest session. The returned data.sessionToken must be saved securely and sent as a Bearer token on subsequent orders and history requests. A supplied invalid token is rejected. Contact information is unverified. Local catalog prices and modifiers are resolved server-side. New guest sessions are not supported for billing-connected venues. Orders are rate limited per client IP.",
+        "description": "Send name, countryCode and phoneNumber on the first order without Authorization to create a guest session. Empty authorization values and the literal placeholders null or undefined (with or without Bearer) are treated as absent for this route only. The returned data.sessionToken must be saved securely and sent as a Bearer token on subsequent orders and history requests. Actual invalid or non-customer tokens are rejected. Contact information is unverified. Local catalog prices and modifiers are resolved server-side. New guest sessions are not supported for billing-connected venues. Orders are rate limited per client IP.",
         "tags": ["Orders"],
         "security": [{ "VenueIdHeader": [] }, { "VenueIdHeader": [], "BearerAuth": [] }],
         "requestBody": {

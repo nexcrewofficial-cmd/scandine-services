@@ -61,12 +61,16 @@ export const requireCustomerDevice = (
   }
 };
 
-// Missing credentials start a new guest session; supplied credentials must be valid.
+// Only missing or empty placeholder credentials start a new guest session.
+// Any actual credential must still be verified, including on guest order creation.
 export const optionalCustomerDevice = (
   req: Request,
   res: Response,
   next: NextFunction
 ): void => {
-  if (req.headers.authorization === undefined) return next();
+  const authorization = req.headers.authorization?.trim();
+  if (authorization === undefined || /^(?:(?:Bearer\s+)?(?:undefined|null)|Bearer)?$/i.test(authorization)) {
+    return next();
+  }
   requireCustomerDevice(req, res, next);
 };
