@@ -3,7 +3,7 @@ import { CartController } from './cart.controller.js';
 import { requireVenueId, requireCustomerDevice } from '@scan-and-dine/shared-middlewares';
 import { validateRequest } from '../../../shared/middlewares/validate.middleware.js';
 import { z } from 'zod';
-import { orderSelectionSchema } from '../orders/order-pricing.service.js';
+import { orderSelectionSchema } from '../orders/order.validation.js';
 
 const router = Router();
 

@@ -14,6 +14,7 @@ export interface ICustomerMetrics {
 export interface ICustomer {
   _id?: string;
   deviceUUID: string;
+  countryCode?: string;
   phoneNumber?: string;
   email?: string;
   name?: string;

@@ -60,3 +60,13 @@ export const requireCustomerDevice = (
     next(AppError.unauthorized(errorMessage.tokenExpired));
   }
 };
+
+// Missing credentials start a new guest session; supplied credentials must be valid.
+export const optionalCustomerDevice = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): void => {
+  if (req.headers.authorization === undefined) return next();
+  requireCustomerDevice(req, res, next);
+};

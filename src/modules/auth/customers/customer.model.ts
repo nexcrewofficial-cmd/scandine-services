@@ -6,6 +6,7 @@ export interface ICustomerDocument extends Omit<ICustomer, '_id'>, Document {}
 const CustomerSchema = new Schema<ICustomerDocument>(
   {
     deviceUUID: { type: String, required: true, unique: true, index: true },
+    countryCode: { type: String, trim: true },
     phoneNumber: { type: String, index: true },
     email: { type: String, lowercase: true, trim: true },
     name: { type: String, trim: true },

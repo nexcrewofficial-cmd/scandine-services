@@ -4,7 +4,7 @@ import { asyncHandler, responseUtils, successMessage } from '../../../shared/mid
 
 export class CustomerController {
   static registerDevice = asyncHandler(async (req: Request, res: Response) => {
-    const data = await CustomerService.registerOrGetDevice(req.body.phoneNumber);
+    const data = await CustomerService.registerOrGetDevice(req.body.phoneNumber, req.body.countryCode);
     return responseUtils.success(res, {
       data,
       message: successMessage.operationSuccess,

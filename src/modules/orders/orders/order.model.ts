@@ -91,5 +91,6 @@ const OrderSchema = new Schema<IOrderDocument>(
 // High-speed index for Friday Night Rush
 OrderSchema.index({ venueId: 1, status: 1 });
 OrderSchema.index({ venueId: 1, createdAt: -1 });
+OrderSchema.index({ venueId: 1, customerUUID: 1, createdAt: -1 });
 
 export const OrderModel = mongoose.model<IOrderDocument>('Order', OrderSchema);

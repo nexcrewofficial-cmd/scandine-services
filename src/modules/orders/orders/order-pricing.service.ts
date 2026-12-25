@@ -5,17 +5,7 @@ import { AppError, errorMessage } from "../../../shared/constants/messages.const
 import { KdsItemStatus, type IOrderItem, type IOrderFinancials } from "@scan-and-dine/shared-types";
 import { hasEnabledBillingConnection } from "../billing/billing.config.js";
 import { BillingService } from "../billing/billing.service.js";
-
-export const orderSelectionSchema = z.object({
-  menuItemId: z.string().regex(/^[0-9a-fA-F]{24}$/),
-  quantity: z.number().int().min(1).max(100),
-  modifiersSelected: z.array(z.object({
-    groupName: z.string().min(1).max(100),
-    optionName: z.string().min(1).max(100),
-    extraPrice: z.number().finite().optional(),
-  })).max(100).default([]),
-  specialInstructions: z.string().max(1000).optional(),
-}).passthrough();
+import { orderSelectionSchema } from "./order.validation.js";
 
 export async function priceOrderItems(venueId: string, input: unknown): Promise<{
   items: IOrderItem[];

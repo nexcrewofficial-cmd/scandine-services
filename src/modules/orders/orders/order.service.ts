@@ -1,5 +1,6 @@
 import { FilterQuery } from "mongoose";
 import { OrderModel, IOrderDocument } from "./order.model.js";
+import { ArchivedOrderModel } from "./order-archive.model.js";
 import { OrderUtils } from "./order.utils.js";
 import {
   AppError,
@@ -272,10 +273,23 @@ export class OrderService {
   }
 
   static async getOrdersByCustomer(
+    venueId: string,
     customerUUID: string,
-  ): Promise<IOrderDocument[]> {
-    return OrderModel.find({ customerUUID, deletedAt: null }).sort({
-      createdAt: -1,
-    });
+  ) {
+    if (await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("guest order history");
+    }
+    const filter = { venueId, customerUUID, deletedAt: null };
+    const projection = "orderNumber tableNumber orderType status items financials paymentStatus paymentMethod timing createdAt updatedAt";
+    const [active, archived, activeCount, archivedCount] = await Promise.all([
+      OrderModel.find(filter).select(projection).sort({ createdAt: -1 }).limit(100).lean(),
+      ArchivedOrderModel.find(filter).select(projection).sort({ createdAt: -1 }).limit(100).lean(),
+      OrderModel.countDocuments(filter),
+      ArchivedOrderModel.countDocuments(filter),
+    ]);
+    const orders = [...active, ...archived]
+      .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())
+      .slice(0, 100);
+    return { orders, totalCount: activeCount + archivedCount };
   }
 }

@@ -29,6 +29,7 @@ const ArchivedOrderSchema = new Schema<IArchivedOrderDocument>(
 );
 
 ArchivedOrderSchema.index({ venueId: 1, createdAt: -1 });
+ArchivedOrderSchema.index({ venueId: 1, customerUUID: 1, createdAt: -1 });
 
 export const ArchivedOrderModel = mongoose.model<IArchivedOrderDocument>(
   'ArchivedOrder',

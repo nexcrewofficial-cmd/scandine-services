@@ -2865,8 +2865,31 @@
       "post": {
         "summary": "Frictionless Guest Device Registration",
         "tags": ["Customer Web"],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "countryCode": {
+                    "type": "string",
+                    "maxLength": 16,
+                    "description": "Optional country calling code, supplied separately from the phone number."
+                  },
+                  "phoneNumber": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": "Optional phone number. Existing clients may supply a full international number."
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
-          "200": { "description": "New device identity and signed customer session token" }
+          "200": { "description": "New device identity and signed customer session token" },
+          "400": { "description": "Invalid request body" }
         }
       }
     },
@@ -4725,12 +4748,54 @@
         }
       },
       "post": {
-        "summary": "Create Order Directly",
-        "description": "Local catalog prices and modifier charges are resolved server-side. Items require a valid menuItemId, a positive integer quantity, and valid modifier selections.",
+        "summary": "Create a customer order",
+        "description": "Send name, countryCode and phoneNumber on the first order without Authorization to create a guest session. The returned data.sessionToken must be saved securely and sent as a Bearer token on subsequent orders and history requests. A supplied invalid token is rejected. Contact information is unverified. Local catalog prices and modifiers are resolved server-side. New guest sessions are not supported for billing-connected venues. Orders are rate limited per client IP.",
+        "tags": ["Orders"],
+        "security": [{ "VenueIdHeader": [] }, { "VenueIdHeader": [], "BearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": {
+            "type": "object",
+            "required": ["items"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Customer name, required for a new session." },
+              "countryCode": { "type": "string", "minLength": 1, "maxLength": 16, "description": "Required for a new session." },
+              "phoneNumber": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Required for a new session; unverified." },
+              "tableNumber": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "orderType": { "type": "string", "enum": ["DINE_IN", "TAKEAWAY", "DELIVERY"] },
+              "paymentMethod": { "type": "string", "enum": ["CASH", "CARD", "ONLINE", "UPI"] },
+              "notes": { "type": "string", "maxLength": 1000 },
+              "items": { "type": "array", "minItems": 1, "maxItems": 100, "items": {
+                "type": "object", "required": ["menuItemId", "quantity"],
+                "properties": {
+                  "menuItemId": { "type": "string", "pattern": "^[0-9a-fA-F]{24}$" },
+                  "quantity": { "type": "integer", "minimum": 1, "maximum": 100 },
+                  "modifiersSelected": { "type": "array", "maxItems": 100, "items": { "type": "object", "required": ["groupName", "optionName"], "properties": { "groupName": { "type": "string" }, "optionName": { "type": "string" } } } },
+                  "specialInstructions": { "type": "string", "maxLength": 1000 }
+                }
+              } }
+            }
+          } } }
+        },
+        "responses": {
+          "201": { "description": "Order created. data contains the order; on a new session it additionally contains sessionToken." },
+          "400": { "description": "Invalid order or missing guest contact details" },
+          "401": { "description": "Invalid or expired customer session token" },
+          "429": { "description": "Order rate limit exceeded" },
+          "501": { "description": "New guest order history is not supported for this billing-connected venue" }
+        }
+      }
+    },
+    "/api/v1/orders/history": {
+      "get": {
+        "summary": "Get guest order history",
+        "description": "Returns at most the 100 most recent live and archived orders for the specified venue and verified customer session. totalCount includes all matching orders. New session tokens expire according to CUSTOMER_SESSION_EXPIRES_IN (30 days by default); existing token expirations are unchanged. Billing-connected venues are not supported.",
         "tags": ["Orders"],
         "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "responses": {
-          "201": { "description": "Order created" }
+          "200": { "description": "data contains orders and totalCount" },
+          "401": { "description": "Missing, invalid or expired customer session token" },
+          "501": { "description": "Guest order history is not supported for this billing-connected venue" }
         }
       }
     },

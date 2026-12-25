@@ -3,19 +3,17 @@ import { ListResult } from "@scan-and-dine/shared-types";
 import { randomUUID } from "node:crypto";
 import jwt, { SignOptions } from "jsonwebtoken";
 import { config } from "../../../config/env.js";
-import { AppError } from "../../../shared/constants/messages.constant.js";
+import { registerDeviceSchema } from "./customer.validation.js";
 
 export class CustomerService {
-  static async registerOrGetDevice(phoneNumber?: string) {
-    if (phoneNumber !== undefined && !/^[6-9][0-9]{9}$/.test(phoneNumber)) {
-      throw AppError.badRequest("Please enter a valid 10-digit mobile number.");
-    }
+  static async registerOrGetDevice(phoneNumber?: string, countryCode?: string, name?: string) {
+    const contact = registerDeviceSchema.parse({ phoneNumber, countryCode, name });
     const deviceUUID = randomUUID();
-    const customer = await CustomerModel.create({ deviceUUID, phoneNumber });
+    const customer = await CustomerModel.create({ deviceUUID, ...contact });
     const sessionToken = jwt.sign(
       { customerUUID: deviceUUID, tokenType: "CUSTOMER_DEVICE" },
       config.jwt.secret!,
-      { expiresIn: config.jwt.expiresIn as SignOptions["expiresIn"] },
+      { expiresIn: config.jwt.customerExpiresIn as SignOptions["expiresIn"] },
     );
     return {
       deviceUUID,
