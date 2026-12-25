@@ -35,11 +35,14 @@ import type { BillingQuery } from "../../orders/billing/billing.interface.js";
 export class MenuItemService {
   static async getPublicCatalog(venueSlug: string) {
     const venue = await VenueModel.findOne({
-      slug: venueSlug.toLowerCase(),
-      isActive: true,
+      slug: venueSlug.trim().toLowerCase(),
+      isDelete: false,
     });
     if (!venue) {
       throw AppError.notFound(errorMessage.notFound("Venue"));
+    }
+    if (!venue.isActive) {
+      throw AppError.forbidden(errorMessage.inactive("Venue"));
     }
 
     if (await hasEnabledBillingConnection(String(venue._id))) {

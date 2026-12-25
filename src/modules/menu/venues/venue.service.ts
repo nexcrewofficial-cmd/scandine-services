@@ -5,9 +5,12 @@ import { generateAPIError } from "../../../shared/middlewares/app-error.js";
 
 export class VenueService {
   static async getVenueBySlug(slug: string): Promise<IVenueDocument> {
-    const venue = await VenueModel.findOne({ slug: slug.toLowerCase(), isActive: true });
+    const venue = await VenueModel.findOne({ slug: slug.trim().toLowerCase(), isDelete: false });
     if (!venue) {
       throw AppError.notFound(errorMessage.notFound("Venue"));
+    }
+    if (!venue.isActive) {
+      throw AppError.forbidden(errorMessage.inactive("Venue"));
     }
     return venue;
   }

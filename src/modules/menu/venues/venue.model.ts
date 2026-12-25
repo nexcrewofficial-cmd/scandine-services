@@ -67,6 +67,7 @@ const VenueSchema = new Schema<IVenueDocument>(
       geofenceRadiusMeters: { type: Number, default: 200 },
     },
     isActive: { type: Boolean, default: true, index: true },
+    isDelete: { type: Boolean, default: false, index: true },
     deletedAt: { type: Date, default: null },
   },
   {

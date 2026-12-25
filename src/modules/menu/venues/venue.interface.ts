@@ -57,6 +57,7 @@ export interface IVenue {
   subscriptionStatus: SubscriptionStatus;
   settings: IVenueSettings;
   isActive: boolean;
+  isDelete: boolean;
   createdAt?: Date;
   updatedAt?: Date;
   deletedAt?: Date | null;
