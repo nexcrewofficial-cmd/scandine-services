@@ -1,4 +1,6 @@
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
+import { calculateOrderFinancials, priceOrderItems } from "../orders/order-pricing.service.js";
 import { OrderModel, IOrderDocument } from "../orders/order.model.js";
 import { CartModel } from "../cart/cart.model.js";
 import { TransactionModel } from "../transactions/transaction.model.js";
@@ -173,8 +175,9 @@ export class WaiterService {
     waiterUserId: string,
     dto: ManualOrderDTO
   ): Promise<IOrderDocument | BillingOrderResponse> {
+    const priced = await priceOrderItems(venueId, dto.items);
     if (await hasEnabledBillingConnection(venueId)) {
-      const items = await Promise.all(dto.items.map(async (item) => {
+      const items = await Promise.all(priced.items.map(async (item) => {
         const product = await BillingService.product(venueId, item.menuItemId);
         const selectedOptions = (item.modifiersSelected ?? []).map((modifier) => {
           const optionId = product.options?.findIndex((group) => group.label === modifier.groupName) ?? -1;
@@ -182,7 +185,7 @@ export class WaiterService {
             ? product.options?.[optionId].choices.findIndex((choice) => choice.label === modifier.optionName) ?? -1
             : -1;
           if (optionId < 0 || choiceId < 0) throw AppError.badRequest(errorMessage.invalid("Modifier selection"));
-          return { optionId: String(optionId), choiceId: String(choiceId), optionLabel: modifier.groupName, choiceLabel: modifier.optionName, priceModifier: modifier.extraPrice };
+          return { optionId: String(optionId), choiceId: String(choiceId), optionLabel: modifier.groupName, choiceLabel: modifier.optionName, priceModifier: product.options?.[optionId].choices[choiceId].priceModifier ?? 0 };
         });
         return {
           menuItemId: item.menuItemId,
@@ -197,55 +200,8 @@ export class WaiterService {
         ...(dto.notes ? { description: dto.notes } : {}),
       }, { userId: waiterUserId, role: UserRole.WAITER, venueId });
     }
-    const venue = await VenueModel.findById(venueId);
-    if (!venue) {
-      throw AppError.notFound(errorMessage.notFound("Venue"));
-    }
-
-    const itemIds = dto.items.map((i) => i.menuItemId);
-    const dbItems = await MenuItemModel.find({
-      _id: { $in: itemIds },
-      venueId,
-      deletedAt: null,
-    });
-
-    const itemMap = new Map(dbItems.map((item) => [item._id.toString(), item]));
-
-    let subtotal = 0;
-    const orderItems: IOrderItem[] = [];
-
-    for (const inputItem of dto.items) {
-      const menuItem = itemMap.get(inputItem.menuItemId);
-      if (!menuItem) {
-        throw AppError.badRequest(errorMessage.notFound("Menu item"));
-      }
-
-      let unitPrice = menuItem.price;
-      const modifiersSelected = inputItem.modifiersSelected || [];
-
-      modifiersSelected.forEach((mod) => {
-        unitPrice += mod.extraPrice || 0;
-      });
-
-      const itemTotal = unitPrice * inputItem.quantity;
-      subtotal += itemTotal;
-
-      orderItems.push({
-        menuItemId: menuItem._id.toString(),
-        name: menuItem.name,
-        quantity: inputItem.quantity,
-        unitPrice,
-        modifiersSelected,
-        itemTotal,
-        kdsStatus: KdsItemStatus.PENDING,
-        stationTag: menuItem.stationTag || 'MAIN_KITCHEN',
-        specialInstructions: inputItem.specialInstructions,
-      });
-    }
-
-    const taxRate = venue.settings?.taxRate || 5;
-    const totalTax = Math.round((subtotal * (taxRate / 100)) * 100) / 100;
-    const grandTotal = Math.round((subtotal + totalTax) * 100) / 100;
+    const orderItems = priced.items;
+    const financials = calculateOrderFinancials(orderItems, priced.rates);
 
     // Daily resetting order number
     const dailyCount = await OrderModel.countDocuments({
@@ -261,14 +217,7 @@ export class WaiterService {
       orderType: OrderType.DINE_IN,
       status: OrderStatus.SENT_TO_KITCHEN,
       items: orderItems,
-      financials: {
-        subtotal,
-        totalTax,
-        discountTotal: 0,
-        tipAmount: 0,
-        platformFee: 0,
-        grandTotal,
-      },
+      financials,
       paymentStatus: PaymentStatus.UNPAID,
       paymentMethod: PaymentMethod.CASH,
       serverStaffId: waiterUserId,
@@ -302,11 +251,16 @@ export class WaiterService {
     if (await hasEnabledBillingConnection(venueId)) {
       return BillingService.unsupportedOperation("waiter serve status");
     }
-    const order = await OrderModel.findOne({ _id: orderId, venueId });
+    const order = await OrderModel.findOne({ _id: orderId, venueId, deletedAt: null });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order"));
     }
 
+    if (order.status !== OrderStatus.READY) {
+      throw AppError.conflict(errorMessage.invalid("Order status transition"));
+    }
+    order.$where = { status: OrderStatus.READY, version: order.version, deletedAt: null };
+    order.version += 1;
     order.status = OrderStatus.SERVED;
     order.timing.servedAt = new Date();
 
@@ -369,11 +323,17 @@ export class WaiterService {
     }
 
     // 2. Void the order
-    const order = await OrderModel.findOne({ _id: orderId, venueId });
+    const order = await OrderModel.findOne({ _id: orderId, venueId, deletedAt: null });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order"));
     }
 
+    if (order.paymentStatus !== PaymentStatus.UNPAID ||
+        ![OrderStatus.PENDING_PAYMENT, OrderStatus.SENT_TO_KITCHEN, OrderStatus.PREPARING, OrderStatus.READY].includes(order.status)) {
+      throw AppError.conflict(errorMessage.billingOrderLocked);
+    }
+    order.$where = { status: order.status, paymentStatus: PaymentStatus.UNPAID, version: order.version, deletedAt: null };
+    order.version += 1;
     order.status = OrderStatus.CANCELLED;
     order.voidReason = dto.reason;
     order.voidApprovedBy = approvedManager._id.toString();
@@ -433,48 +393,55 @@ export class WaiterService {
     if (await hasEnabledBillingConnection(venueId)) {
       return BillingService.unsupportedOperation("waiter cash settlement");
     }
-    const order = await OrderModel.findOne({ _id: orderId, venueId });
-    if (!order) {
-      throw AppError.notFound(errorMessage.notFound("Order"));
+    const session = await mongoose.startSession();
+    let order: IOrderDocument | null = null;
+    try {
+      await session.withTransaction(async () => {
+        const current = await OrderModel.findOne({ _id: orderId, venueId, deletedAt: null }).session(session);
+        if (!current) throw AppError.notFound(errorMessage.notFound("Order"));
+        if (current.paymentStatus !== PaymentStatus.UNPAID ||
+            ![OrderStatus.READY, OrderStatus.SERVED].includes(current.status)) {
+          throw AppError.conflict(errorMessage.billingOrderLocked);
+        }
+        if (amountReceived < current.financials.grandTotal) {
+          throw AppError.badRequest(errorMessage.insufficientAmount(amountReceived, current.financials.grandTotal));
+        }
+        const existingCharge = await TransactionModel.exists({
+          venueId, orderId, transactionType: TransactionType.CHARGE, status: TransactionStatus.SETTLED,
+        }).session(session);
+        if (existingCharge) throw AppError.conflict(errorMessage.billingOrderLocked);
+        order = await OrderModel.findOneAndUpdate(
+          { _id: orderId, venueId, deletedAt: null, paymentStatus: PaymentStatus.UNPAID, status: current.status },
+          { $set: { paymentStatus: PaymentStatus.PAID, paymentMethod: PaymentMethod.CASH,
+            status: OrderStatus.COMPLETED, "timing.completedAt": new Date() }, $inc: { version: 1 } },
+          { new: true, session },
+        );
+        if (!order) throw AppError.conflict(errorMessage.concurrencyConflict);
+        const venue = await VenueModel.findOne({ _id: venueId, deletedAt: null }).session(session);
+        if (!venue) throw AppError.notFound(errorMessage.notFound("Venue"));
+        await TransactionModel.create([{
+          venueId: current.venueId, orderId: current._id, transactionType: TransactionType.CHARGE,
+          amount: current.financials.grandTotal, currency: venue.settings?.currency ?? "USD",
+          breakdown: { venueRevenue: current.financials.subtotal, platformFee: current.financials.platformFee,
+            taxCollected: current.financials.totalTax, tipCollected: current.financials.tipAmount },
+          status: TransactionStatus.SETTLED,
+        }], { session });
+      });
+    } finally {
+      await session.endSession();
     }
-
-    if (amountReceived < order.financials.grandTotal) {
-      throw AppError.badRequest(
-        errorMessage.insufficientAmount(amountReceived, order.financials.grandTotal)
-      );
-    }
-
-    order.paymentStatus = PaymentStatus.PAID;
-    order.paymentMethod = PaymentMethod.CASH;
-    order.status = OrderStatus.COMPLETED;
-    order.timing.completedAt = new Date();
-
-    await order.save();
-
-    // Record ledger transaction
-    await TransactionModel.create({
-      venueId: order.venueId,
-      orderId: order._id,
-      transactionType: TransactionType.CHARGE,
-      amount: order.financials.grandTotal,
-      breakdown: {
-        venueRevenue: order.financials.subtotal,
-        platformFee: order.financials.platformFee,
-        taxCollected: order.financials.totalTax,
-        tipCollected: order.financials.tipAmount,
-      },
-      status: TransactionStatus.SETTLED,
-    });
+    if (!order) throw AppError.conflict(errorMessage.concurrencyConflict);
+    const settledOrder: IOrderDocument = order;
 
     // Notify floor map table is now free
     await publishEvent(EventChannels.TABLE_STATUS_CHANGED, {
       venueId,
-      tableNumber: order.tableNumber,
+      tableNumber: settledOrder.tableNumber,
       status: 'EMPTY',
       timestamp: new Date().toISOString(),
     });
 
-    return order;
+    return settledOrder;
   }
 
   /**

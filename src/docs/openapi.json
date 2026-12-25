@@ -4627,6 +4627,7 @@
     "/api/v1/cart/items": {
       "post": {
         "summary": "Add Item to Cart",
+        "description": "Prices and modifier charges are resolved from the venue catalog. Different selections and instructions remain separate cart lines.",
         "tags": ["Cart & Ordering"],
         "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "requestBody": {
@@ -4635,7 +4636,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["tableNumber", "item"],
+                "required": ["item"],
                 "properties": {
                   "tableNumber": { "type": "string" },
                   "item": { "type": "object" }
@@ -4652,6 +4653,7 @@
     "/api/v1/checkout/cash": {
       "post": {
         "summary": "Submit Order as Pay-Later / Cash at Counter",
+        "description": "Available products and modifier selections are repriced at checkout. Tax uses the venue rate and any product override.",
         "tags": ["Cart & Ordering"],
         "security": [{ "VenueIdHeader": [], "DeviceUUIDHeader": [] }],
         "requestBody": {
@@ -4724,6 +4726,7 @@
       },
       "post": {
         "summary": "Create Order Directly",
+        "description": "Local catalog prices and modifier charges are resolved server-side. Items require a valid menuItemId, a positive integer quantity, and valid modifier selections.",
         "tags": ["Orders"],
         "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "responses": {
@@ -4745,6 +4748,7 @@
     "/api/v1/orders/{id}/status": {
       "patch": {
         "summary": "Update Order Status",
+        "description": "Requires the current version. Valid forward transitions are SENT_TO_KITCHEN to PREPARING, PREPARING to READY, and READY to SERVED. Payment settlement uses the cash collection route.",
         "tags": ["Orders"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
@@ -4754,9 +4758,10 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["status"],
+                "required": ["status", "version"],
                 "properties": {
-                  "status": { "type": "string" }
+                  "status": { "type": "string", "enum": ["PREPARING", "READY", "SERVED"] },
+                  "version": { "type": "integer", "minimum": 0 }
                 }
               }
             }
@@ -4892,6 +4897,7 @@
     "/api/v1/kds/tickets/{id}/status": {
       "patch": {
         "summary": "Advance Entire Ticket Status",
+        "description": "Accepts PREPARING after SENT_TO_KITCHEN or READY after PREPARING. Conflicting transitions are rejected.",
         "tags": ["KDS & Kitchen"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
@@ -4903,7 +4909,7 @@
                 "type": "object",
                 "required": ["status"],
                 "properties": {
-                  "status": { "type": "string", "enum": ["SENT_TO_KITCHEN", "PREPARING", "READY"] }
+                  "status": { "type": "string", "enum": ["PREPARING", "READY"] }
                 }
               }
             }
@@ -4931,7 +4937,7 @@
                 "type": "object",
                 "required": ["kdsStatus"],
                 "properties": {
-                  "kdsStatus": { "type": "string", "enum": ["PENDING", "COOKING", "READY"] }
+                  "kdsStatus": { "type": "string", "enum": ["COOKING", "READY"] }
                 }
               }
             }
@@ -5271,6 +5277,7 @@
     "/api/v1/waiter/orders/{id}/collect-cash": {
       "post": {
         "summary": "Collect Cash Payment at Table",
+        "description": "Only unpaid READY or SERVED orders can be settled. Order and ledger writes use a MongoDB transaction and require a transaction-capable deployment. Duplicate settlement attempts are rejected.",
         "tags": ["Waiter & Floor Staff"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],

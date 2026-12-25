@@ -20,7 +20,7 @@ export class OrderController {
   static updateStatus = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
     const { status, version } = req.body;
-    const data = await OrderService.updateStatus(venueId, req.params.id as string, status, Number(version) || 0);
+    const data = await OrderService.updateStatus(venueId, req.params.id as string, status, version);
     return responseUtils.success(res, {
       data,
       message: successMessage.orderStatusUpdated,

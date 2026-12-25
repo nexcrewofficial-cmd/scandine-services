@@ -30,7 +30,7 @@ export const voidOrderSchema = z.object({
 });
 
 export const collectCashSchema = z.object({
-  amountReceived: z.number().min(0, 'Amount received must be non-negative'),
+  amountReceived: z.number().finite().min(0, 'Amount received must be non-negative'),
 });
 
 export const remoteBillPrintSchema = z.object({

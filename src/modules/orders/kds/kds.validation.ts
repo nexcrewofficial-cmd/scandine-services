@@ -2,11 +2,11 @@ import { z } from 'zod';
 import { OrderStatus, KdsItemStatus } from '@scan-and-dine/shared-types';
 
 export const updateTicketStatusSchema = z.object({
-  status: z.nativeEnum(OrderStatus),
+  status: z.enum([OrderStatus.PREPARING, OrderStatus.READY]),
 });
 
 export const updateItemStatusSchema = z.object({
-  kdsStatus: z.nativeEnum(KdsItemStatus),
+  kdsStatus: z.enum([KdsItemStatus.COOKING, KdsItemStatus.READY]),
 });
 
 export const printKOTSchema = z.object({

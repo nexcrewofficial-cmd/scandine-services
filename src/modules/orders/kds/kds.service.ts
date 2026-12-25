@@ -159,11 +159,18 @@ export class KDSService {
       if (!status) return BillingService.unsupportedOperation("KDS status update");
       return BillingService.updateStatus(venueId, orderId, { status }, actor ?? { userId: "", role: UserRole.KITCHEN_STAFF, venueId });
     }
-    const order = await OrderModel.findOne({ _id: orderId, venueId });
+    const order = await OrderModel.findOne({ _id: orderId, venueId, deletedAt: null });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order ticket"));
     }
 
+    const previousStatus = order.status;
+    if (!((previousStatus === OrderStatus.SENT_TO_KITCHEN && nextStatus === OrderStatus.PREPARING) ||
+          (previousStatus === OrderStatus.PREPARING && nextStatus === OrderStatus.READY))) {
+      throw AppError.conflict(errorMessage.invalid("Order status transition"));
+    }
+    order.$where = { status: previousStatus, version: order.version, deletedAt: null };
+    order.version += 1;
     order.status = nextStatus;
 
     if (nextStatus === OrderStatus.PREPARING) {
@@ -175,6 +182,7 @@ export class KDSService {
         }
       });
 
+      await order.save();
       await publishEvent(EventChannels.FOOD_PREPARING, {
         venueId,
         orderId: order._id.toString(),
@@ -190,6 +198,7 @@ export class KDSService {
         item.kdsStatus = KdsItemStatus.READY;
       });
 
+      await order.save();
       // Broadcast alert to floor staff (waiter app) and customer
       await publishEvent(EventChannels.FOOD_READY, {
         venueId,
@@ -201,7 +210,6 @@ export class KDSService {
       });
     }
 
-    await order.save();
     return order;
   }
 
@@ -216,7 +224,7 @@ export class KDSService {
     kdsStatus: KdsItemStatus
   ): Promise<IOrderDocument> {
     if (await hasEnabledBillingConnection(venueId)) return BillingService.unsupportedOperation("item-level KDS status update");
-    const order = await OrderModel.findOne({ _id: orderId, venueId });
+    const order = await OrderModel.findOne({ _id: orderId, venueId, deletedAt: null });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order ticket"));
     }
@@ -225,6 +233,15 @@ export class KDSService {
       throw AppError.badRequest(errorMessage.itemIndexNotFound(itemIndex));
     }
 
+    const previousStatus = order.status;
+    const previousItemStatus = order.items[itemIndex].kdsStatus;
+    if (!([OrderStatus.SENT_TO_KITCHEN, OrderStatus.PREPARING].includes(previousStatus)) ||
+        !((previousItemStatus === KdsItemStatus.PENDING && kdsStatus === KdsItemStatus.COOKING) ||
+          (previousItemStatus === KdsItemStatus.COOKING && kdsStatus === KdsItemStatus.READY))) {
+      throw AppError.conflict(errorMessage.invalid("Kitchen item status transition"));
+    }
+    order.$where = { status: previousStatus, version: order.version, deletedAt: null };
+    order.version += 1;
     order.items[itemIndex].kdsStatus = kdsStatus;
 
     // If order was in SENT_TO_KITCHEN and cooking started, auto-advance order to PREPARING
@@ -245,6 +262,7 @@ export class KDSService {
       order.status = OrderStatus.READY;
       order.timing.preparedAt = new Date();
 
+      await order.save();
       // Trigger automatic food ready notification to Waiter app
       await publishEvent(EventChannels.FOOD_READY, {
         venueId,
@@ -255,6 +273,7 @@ export class KDSService {
         timestamp: new Date().toISOString(),
       });
     } else {
+      await order.save();
       // Broadcast item-level change
       await publishEvent(EventChannels.KDS_ITEM_STATUS_CHANGED, {
         venueId,
@@ -267,7 +286,6 @@ export class KDSService {
       });
     }
 
-    await order.save();
     return order;
   }
 
@@ -279,7 +297,7 @@ export class KDSService {
     orderId: string
   ): Promise<IOrderDocument> {
     if (await hasEnabledBillingConnection(venueId)) return BillingService.unsupportedOperation("KDS undo");
-    const order = await OrderModel.findOne({ _id: orderId, venueId });
+    const order = await OrderModel.findOne({ _id: orderId, venueId, deletedAt: null });
     if (!order) {
       throw AppError.notFound(errorMessage.notFound("Order ticket"));
     }
@@ -288,6 +306,8 @@ export class KDSService {
       throw AppError.badRequest(errorMessage.undoReadyTicketsOnly);
     }
 
+    order.$where = { status: OrderStatus.READY, version: order.version, deletedAt: null };
+    order.version += 1;
     order.status = OrderStatus.PREPARING;
     order.timing.preparedAt = undefined;
 
@@ -296,6 +316,7 @@ export class KDSService {
       item.kdsStatus = KdsItemStatus.COOKING;
     });
 
+    await order.save();
     await publishEvent(EventChannels.ORDER_STATUS_CHANGED, {
       venueId,
       orderId: order._id.toString(),
@@ -305,7 +326,6 @@ export class KDSService {
       timestamp: new Date().toISOString(),
     });
 
-    await order.save();
     return order;
   }
 

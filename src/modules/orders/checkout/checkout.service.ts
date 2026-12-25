@@ -6,6 +6,7 @@ import { OrderStatus, PaymentStatus, PaymentMethod, OrderType } from "@scan-and-
 import { publishEvent, EventChannels } from "@scan-and-dine/event-bus";
 import { hasEnabledBillingConnection } from "../billing/billing.config.js";
 import { BillingService } from "../billing/billing.service.js";
+import { calculateOrderFinancials, priceOrderItems } from "../orders/order-pricing.service.js";
 
 export class CheckoutService {
   // Cash / Pay Later at Counter (Cafe Mode)
@@ -22,7 +23,11 @@ export class CheckoutService {
       throw AppError.badRequest(errorMessage.cartEmpty);
     }
 
-    const financials = OrderUtils.calculateFinancials(cart.items, 5, cart.discountAmount || 0);
+    const priced = await priceOrderItems(venueId, cart.items.map((item) => ({
+      menuItemId: item.menuItemId.toString(), quantity: item.quantity,
+      modifiersSelected: item.modifiersSelected, specialInstructions: item.specialInstructions,
+    })));
+    const financials = calculateOrderFinancials(priced.items, priced.rates, cart.discountAmount || 0);
     const orderNumber = OrderUtils.generateOrderNumber();
 
     const order = await OrderModel.create({
@@ -30,7 +35,7 @@ export class CheckoutService {
       customerUUID,
       tableNumber,
       orderType: OrderType.DINE_IN,
-      items: cart.items,
+      items: priced.items,
       financials,
       paymentStatus: PaymentStatus.UNPAID,
       paymentMethod: PaymentMethod.CASH,

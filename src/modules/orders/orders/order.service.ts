@@ -23,17 +23,19 @@ import { hasEnabledBillingConnection } from "../billing/billing.config.js";
 import { BillingService } from "../billing/billing.service.js";
 import type { BillingQuery } from "../billing/billing.interface.js";
 import type { BillingOrderResponse } from "../billing/billing.validation.js";
+import { calculateOrderFinancials, priceOrderItems } from "./order-pricing.service.js";
 
 export class OrderService {
   static async createOrder(
     venueId: string,
     dto: CreateOrderDTO,
   ): Promise<IOrderDocument | BillingOrderResponse> {
+    const priced = await priceOrderItems(venueId, dto.items);
     if (await hasEnabledBillingConnection(venueId)) {
       if (!dto.tableNumber) {
         throw AppError.badRequest(errorMessage.isRequired("Table number"));
       }
-      const items = await Promise.all(dto.items.map(async (item) => {
+      const items = await Promise.all(priced.items.map(async (item) => {
         const product = await BillingService.product(venueId, item.menuItemId);
         const selectedOptions = (item.modifiersSelected ?? []).map((modifier) => {
           const optionId = product.options?.findIndex(
@@ -68,7 +70,7 @@ export class OrderService {
         ...(dto.notes ? { description: dto.notes } : {}),
       });
     }
-    const financials = OrderUtils.calculateFinancials(dto.items);
+    const financials = calculateOrderFinancials(priced.items, priced.rates);
     const orderNumber = OrderUtils.generateOrderNumber();
 
     const order = await OrderModel.create({
@@ -76,7 +78,7 @@ export class OrderService {
       customerUUID: dto.customerUUID,
       tableNumber: dto.tableNumber,
       orderType: dto.orderType,
-      items: dto.items,
+      items: priced.items,
       financials,
       paymentStatus: PaymentStatus.UNPAID,
       paymentMethod: dto.paymentMethod,
@@ -112,8 +114,14 @@ export class OrderService {
     if (await hasEnabledBillingConnection(venueId)) {
       return BillingService.unsupportedOperation("order status update mapping");
     }
+    const previous: Partial<Record<OrderStatus, OrderStatus[]>> = {
+      [OrderStatus.PREPARING]: [OrderStatus.SENT_TO_KITCHEN],
+      [OrderStatus.READY]: [OrderStatus.PREPARING],
+      [OrderStatus.SERVED]: [OrderStatus.READY],
+    };
+    if (!previous[nextStatus]) throw AppError.badRequest(errorMessage.invalid("Order status transition"));
     const order = await OrderModel.findOneAndUpdate(
-      { _id: orderId, venueId, version: currentVersion },
+      { _id: orderId, venueId, version: currentVersion, deletedAt: null, status: { $in: previous[nextStatus] } },
       {
         $set: { status: nextStatus },
         $inc: { version: 1 },

@@ -1,6 +1,7 @@
 import { CartModel, ICartDocument } from './cart.model.js';
 import { AddToCartDTO } from '@scan-and-dine/shared-types';
 import { publishEvent, EventChannels } from '@scan-and-dine/event-bus';
+import { priceOrderItems } from '../orders/order-pricing.service.js';
 
 export class CartService {
   static async getCart(venueId: string, customerUUID: string): Promise<ICartDocument> {
@@ -16,6 +17,7 @@ export class CartService {
   }
 
   static async addItem(dto: AddToCartDTO): Promise<ICartDocument> {
+    const { items: [item] } = await priceOrderItems(dto.venueId, [dto.item]);
     let cart = await CartModel.findOne({
       venueId: dto.venueId,
       customerUUID: dto.customerUUID,
@@ -30,22 +32,26 @@ export class CartService {
       });
     }
 
-    const modifierSum = dto.item.modifiersSelected.reduce((acc, m) => acc + m.extraPrice, 0);
-    const itemTotal = (dto.item.unitPrice + modifierSum) * dto.item.quantity;
+    const itemTotal = item.itemTotal;
 
-    // Check if duplicate item exists
+    // Only combine identical selections and instructions.
     const existingIndex = cart.items.findIndex(
-      (i) => i.menuItemId.toString() === dto.item.menuItemId
+      (i) => i.menuItemId.toString() === item.menuItemId &&
+        i.unitPrice === item.unitPrice &&
+        (i.specialInstructions || '') === (item.specialInstructions || '') &&
+        JSON.stringify(i.modifiersSelected.map(({ groupName, optionName, extraPrice }) =>
+          [groupName, optionName, extraPrice]).sort()) ===
+        JSON.stringify(item.modifiersSelected.map(({ groupName, optionName, extraPrice }) =>
+          [groupName, optionName, extraPrice]).sort())
     );
 
     if (existingIndex > -1) {
-      cart.items[existingIndex].quantity += dto.item.quantity;
+      cart.items[existingIndex].quantity += item.quantity;
       cart.items[existingIndex].itemTotal += itemTotal;
     } else {
       cart.items.push({
-        ...dto.item,
+        ...item,
         itemTotal,
-        kdsStatus: 'PENDING' as any,
       });
     }
 
