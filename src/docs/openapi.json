@@ -275,6 +275,7 @@
               "GRILL",
               "BAR",
               "DESSERT",
+              "PIZZA_OVEN",
               "MAIN_KITCHEN"
             ]
           },
@@ -463,6 +464,7 @@
               "GRILL",
               "BAR",
               "DESSERT",
+              "PIZZA_OVEN",
               "MAIN_KITCHEN"
             ]
           },
@@ -879,6 +881,7 @@
               "GRILL",
               "BAR",
               "DESSERT",
+              "PIZZA_OVEN",
               "MAIN_KITCHEN"
             ]
           },
@@ -950,6 +953,7 @@
               "GRILL",
               "BAR",
               "DESSERT",
+              "PIZZA_OVEN",
               "MAIN_KITCHEN"
             ]
           },
@@ -4783,7 +4787,7 @@
         "tags": ["KDS & Kitchen"],
         "security": [{ "BearerAuth": [], "VenueIdHeader": [] }],
         "parameters": [
-          { "name": "stationTag", "in": "query", "schema": { "type": "string", "enum": ["GRILL", "BAR", "DESSERT", "MAIN_KITCHEN"] } },
+          { "name": "stationTag", "in": "query", "schema": { "type": "string", "enum": ["GRILL", "BAR", "DESSERT", "PIZZA_OVEN", "MAIN_KITCHEN"] } },
           { "name": "view", "in": "query", "schema": { "type": "string", "enum": ["kanban", "flat"] } }
         ],
         "responses": {

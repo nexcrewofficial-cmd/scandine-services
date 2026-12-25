@@ -60,6 +60,7 @@ export interface CreateMenuItemDTO {
   name: string;
   shortName?: string;
   description?: string;
+  media?: IMenuItemMedia;
   price: number;
   costPrice?: number;
   stationTag: StationTag;

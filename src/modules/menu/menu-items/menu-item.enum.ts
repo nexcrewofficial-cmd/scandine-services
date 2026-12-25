@@ -2,6 +2,7 @@ export enum StationTag {
   GRILL = 'GRILL',
   BAR = 'BAR',
   DESSERT = 'DESSERT',
+  PIZZA_OVEN = 'PIZZA_OVEN',
   MAIN_KITCHEN = 'MAIN_KITCHEN',
 }
 
