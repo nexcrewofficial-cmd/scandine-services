@@ -11,7 +11,7 @@ import { flattenUpdate } from "../../../shared/utils/update.util.js";
 import { FilterQuery } from "mongoose";
 import { MenuItemModel, IMenuItemDocument } from "./menu-item.model.js";
 import { CategoryModel } from "../categories/category.model.js";
-import { VenueModel } from "../venues/venue.model.js";
+import { VenueService } from "../venues/venue.service.js";
 import {
   AppError,
   errorMessage,
@@ -33,17 +33,8 @@ import type { BillingProductResponse } from "../../orders/billing/billing.valida
 import type { BillingQuery } from "../../orders/billing/billing.interface.js";
 
 export class MenuItemService {
-  static async getPublicCatalog(venueSlug: string) {
-    const venue = await VenueModel.findOne({
-      slug: venueSlug.trim().toLowerCase(),
-      isDelete: false,
-    });
-    if (!venue) {
-      throw AppError.notFound(errorMessage.notFound("Venue"));
-    }
-    if (!venue.isActive) {
-      throw AppError.forbidden(errorMessage.inactive("Venue"));
-    }
+  static async getPublicCatalog(venueIdentifier: string) {
+    const venue = await VenueService.getPublicVenue(venueIdentifier);
 
     if (await hasEnabledBillingConnection(String(venue._id))) {
       const [{ categories }, { products, totalCount }] = await Promise.all([

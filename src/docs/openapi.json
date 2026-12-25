@@ -3764,9 +3764,13 @@
     "/api/v1/public/menu/{venueSlug}": {
       "get": {
         "summary": "Public Menu Catalog & Categories",
+        "description": "Accepts a venue slug or 24-character MongoDB venue ID. Existing slugs take precedence over IDs. Deleted venues are not available.",
         "tags": ["Customer Web"],
-        "parameters": [{ "name": "venueSlug", "in": "path", "required": true, "schema": { "type": "string", "example": "pizza-palace" } }],
+        "parameters": [{ "name": "venueSlug", "in": "path", "required": true, "description": "Venue slug or MongoDB venue ID", "schema": { "type": "string", "minLength": 1, "example": "pizza-palace" } }],
         "responses": {
+          "400": { "description": "Invalid or empty venue identifier" },
+          "403": { "description": "Venue is inactive" },
+          "404": { "description": "Venue not found" },
           "200": {
             "description": "Venue info, categories, and available items data.totalCount is the number of menu items.",
             "content": {
@@ -3826,9 +3830,13 @@
     "/api/v1/public/venue/{venueSlug}": {
       "get": {
         "summary": "Public Venue Profile",
+        "description": "Accepts a venue slug or 24-character MongoDB venue ID. Existing slugs take precedence over IDs. Deleted venues are not available.",
         "tags": ["Customer Web"],
-        "parameters": [{ "name": "venueSlug", "in": "path", "required": true, "schema": { "type": "string", "example": "pizza-palace" } }],
+        "parameters": [{ "name": "venueSlug", "in": "path", "required": true, "description": "Venue slug or MongoDB venue ID", "schema": { "type": "string", "minLength": 1, "example": "pizza-palace" } }],
         "responses": {
+          "400": { "description": "Invalid or empty venue identifier" },
+          "403": { "description": "Venue is inactive" },
+          "404": { "description": "Venue not found" },
           "200": { "description": "Venue details, branding, and ordering status" }
         }
       }
@@ -4144,10 +4152,13 @@
     "/api/v1/menu-items/public/{venueSlug}": {
       "get": {
         "summary": "Public Menu Catalog & Categories",
+        "description": "Accepts a venue slug or 24-character MongoDB venue ID. Existing slugs take precedence over IDs. Deleted venues are not available.",
         "tags": ["Customer Web"],
-        "parameters": [{ "name": "venueSlug", "in": "path", "required": true, "schema": { "type": "string", "example": "pizza-palace" } }],
+        "parameters": [{ "name": "venueSlug", "in": "path", "required": true, "description": "Venue slug or MongoDB venue ID", "schema": { "type": "string", "minLength": 1, "example": "pizza-palace" } }],
         "responses": {
           "200": { "description": "Venue info, categories, and available items" },
+          "400": { "description": "Invalid or empty venue identifier" },
+          "403": { "description": "Venue is inactive" },
           "404": { "description": "Venue not found" },
           "502": { "description": "Billing integration unavailable or rejected the request" }
         }

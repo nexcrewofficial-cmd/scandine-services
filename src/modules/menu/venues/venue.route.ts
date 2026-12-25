@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { VenueController } from "./venue.controller.js";
-import { authenticateJwt, requireVenueId, requireRole } from "@scan-and-dine/shared-middlewares";
+import { authenticateJwt, requireVenueId, requireRole, validateRequest } from "@scan-and-dine/shared-middlewares";
 import { UserRole } from "@scan-and-dine/shared-types";
+import { publicVenueParamsSchema } from "./venue.validation.js";
 
 const router = Router();
 
 // Public route for customer web (supports both /:venueSlug and /public/:venueSlug)
-router.get("/:venueSlug", VenueController.getPublicVenue);
-router.get("/public/:venueSlug", VenueController.getPublicVenue);
+router.get("/:venueSlug", validateRequest({ params: publicVenueParamsSchema }), VenueController.getPublicVenue);
+router.get("/public/:venueSlug", validateRequest({ params: publicVenueParamsSchema }), VenueController.getPublicVenue);
 
 // Waiters may read venue settings; updates stay admin/manager-only.
 router.use(authenticateJwt);

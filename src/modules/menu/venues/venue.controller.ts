@@ -24,7 +24,7 @@ export class VenueController {
   });
 
   static getPublicVenue = asyncHandler(async (req: Request, res: Response) => {
-    const data = await VenueService.getVenueBySlug(req.params.venueSlug as string);
+    const data = await VenueService.getPublicVenue(req.params.venueSlug as string);
     return responseUtils.success(res, {
       data,
       message: successMessage.dataFetched,

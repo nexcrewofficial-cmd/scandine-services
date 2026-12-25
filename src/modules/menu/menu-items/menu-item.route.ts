@@ -1,5 +1,6 @@
 import { createMenuItemSchema, updateMenuItemSchema, menuItemAvailabilitySchema } from "./menu-item.validation.js";
 import { idParamsSchema } from "../../../shared/validation/menu.validation.js";
+import { publicVenueParamsSchema } from "../venues/venue.validation.js";
 import { Router } from "express";
 import { MenuItemController } from "./menu-item.controller.js";
 import { authenticateJwt, requireVenueId, requireRole, validateRequest } from "@scan-and-dine/shared-middlewares";
@@ -8,7 +9,7 @@ import { UserRole } from "@scan-and-dine/shared-types";
 const router = Router();
 
 // Explicit public route for Customer Web.
-router.get("/public/:venueSlug", MenuItemController.getPublicMenu);
+router.get("/public/:venueSlug", validateRequest({ params: publicVenueParamsSchema }), MenuItemController.getPublicMenu);
 
 // Protected routes (Admin, Manager, Kitchen)
 router.use(authenticateJwt);
