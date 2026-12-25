@@ -29,6 +29,14 @@ export interface IFeatureFlags {
   hasPOSIntegration: boolean;
 }
 
+export interface IVenueHeroBanner {
+  title?: string;
+  subtitle?: string;
+  imageUrl?: string;
+  ctaLabel?: string;
+  showCallWaiter?: boolean;
+}
+
 export interface IVenueSettings {
   taxRate: number;
   currency: string;
@@ -44,6 +52,7 @@ export interface IVenue {
   description?: string;
   logoUrl?: string;
   bannerUrl?: string;
+  heroBanner?: IVenueHeroBanner;
   address?: IVenueAddress;
   coordinates?: IVenueCoordinates;
   contactPhone?: string;

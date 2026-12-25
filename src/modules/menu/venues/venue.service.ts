@@ -10,10 +10,7 @@ export class VenueService {
     const normalizedIdentifier = publicVenueIdentifierSchema.parse(identifier).toLowerCase();
     // Public venue discovery resolves tenant context; existing slugs take precedence over IDs.
     // Super-admin creates venues with deletedAt but without the legacy isDelete flag.
-    const notDeleted = {
-      $or: [{ isDelete: false }, { isDelete: { $exists: false } }],
-      deletedAt: null,
-    };
+    const notDeleted = { $or: [{ isDelete: false }, { isDelete: { $exists: false } }] };
     let venue = await VenueModel.findOne({ slug: normalizedIdentifier, ...notDeleted });
     if (!venue && objectIdSchema.safeParse(normalizedIdentifier).success) {
       venue = await VenueModel.findOne({
@@ -47,7 +44,7 @@ export class VenueService {
       ["subscriptionTier", "subscriptionStatus", "featureFlags"].includes(key))) {
       return await generateAPIError(errorMessage.forbidden, 403);
     }
-    const venue = await VenueModel.findByIdAndUpdate(venueId, updates, { new: true });
+    const venue = await VenueModel.findOneAndUpdate({ _id: venueId, isDelete: false }, { $set: updates }, { new: true, runValidators: true });
     if (!venue) {
       throw AppError.notFound(errorMessage.notFound("Venue"));
     }

@@ -15,6 +15,13 @@ const VenueSchema = new Schema<IVenueDocument>(
     description: { type: String },
     logoUrl: { type: String },
     bannerUrl: { type: String },
+    heroBanner: {
+      title: { type: String, trim: true },
+      subtitle: { type: String, trim: true },
+      imageUrl: { type: String },
+      ctaLabel: { type: String, trim: true },
+      showCallWaiter: { type: Boolean },
+    },
     address: {
       street: { type: String },
       city: { type: String },

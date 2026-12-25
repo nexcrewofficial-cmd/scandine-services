@@ -43,8 +43,7 @@ export const createMenuItemSchema = z
                 })
                 .strict(),
             ),
-          })
-          .strict(),
+          }).strict(),
       )
       .optional(),
     dietaryTags: z.array(z.nativeEnum(DietaryTag)).optional(),

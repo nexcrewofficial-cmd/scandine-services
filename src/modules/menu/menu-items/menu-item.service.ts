@@ -47,6 +47,7 @@ export class MenuItemService {
           name: venue.name,
           slug: venue.slug,
           bannerUrl: venue.bannerUrl,
+          heroBanner: venue.heroBanner,
           logoUrl: venue.logoUrl,
           operatingMode: venue.operatingMode,
           settings: venue.settings,
@@ -64,10 +65,32 @@ export class MenuItemService {
       deletedAt: null,
     }).sort({ sortOrder: 1 });
 
-    const items = await MenuItemModel.find({
+    const rawItems = await MenuItemModel.find({
       venueId: venue._id,
       deletedAt: null,
-    }).sort({ name: 1 });
+    }).populate("categoryId", "name icon").sort({ name: 1 });
+    const items = rawItems.map((item) => {
+      const category = item.categoryId as unknown as { _id: unknown; name: string; icon?: string };
+      const itemData = item.toObject();
+      return {
+        ...itemData,
+        salePrice: item.price,
+        gstRate: item.taxOverride,
+        category: category && typeof category === "object"
+          ? { _id: category._id, name: category.name, icon: category.icon }
+          : undefined,
+        options: (item.modifierGroups ?? []).map((group) => ({
+          _id: String(group.name),
+          label: group.name,
+          required: group.required && group.options.length > 0,
+          choices: group.options.map((option) => ({
+            _id: String(option.name),
+            label: option.name,
+            priceModifier: option.extraPrice,
+          })),
+        })),
+      };
+    });
 
     return {
       venue: {
@@ -75,6 +98,7 @@ export class MenuItemService {
         name: venue.name,
         slug: venue.slug,
         bannerUrl: venue.bannerUrl,
+          heroBanner: venue.heroBanner,
         logoUrl: venue.logoUrl,
         operatingMode: venue.operatingMode,
         settings: venue.settings,
@@ -193,6 +217,7 @@ export class MenuItemService {
       return BillingService.unsupportedOperation("product create");
     }
     const sanitized = createMenuItemSchema.parse(dto);
+    this.validateModifierGroups(sanitized.modifierGroups);
     return MenuItemModel.create({ ...sanitized, venueId });
   }
 
@@ -204,15 +229,28 @@ export class MenuItemService {
     if (await hasEnabledBillingConnection(venueId)) {
       return BillingService.unsupportedOperation("product update");
     }
+    const sanitized = updateMenuItemSchema.parse(updates);
+    this.validateModifierGroups(sanitized.modifierGroups);
     const item = await MenuItemModel.findOneAndUpdate(
       { _id: itemId, venueId, deletedAt: null },
-      { $set: flattenUpdate(updateMenuItemSchema.parse(updates)) },
+      { $set: flattenUpdate(sanitized) },
       { new: true, runValidators: true },
     );
     if (!item) {
       throw AppError.notFound(errorMessage.notFound("Menu item"));
     }
     return item;
+  }
+
+  private static validateModifierGroups(
+    groups: CreateMenuItemInput["modifierGroups"],
+  ): void {
+    const invalidGroup = groups?.find(
+      (group) => (group.required || (group.minSelections ?? 0) > 0) && group.options.length === 0,
+    );
+    if (invalidGroup) {
+      throw AppError.badRequest("Required modifier group must contain at least one choice.");
+    }
   }
 
   // Instant Out-of-Stock Toggle
