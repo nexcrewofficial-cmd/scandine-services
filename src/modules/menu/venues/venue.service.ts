@@ -9,16 +9,16 @@ export class VenueService {
   static async getPublicVenue(identifier: string): Promise<IVenueDocument> {
     const normalizedIdentifier = publicVenueIdentifierSchema.parse(identifier).toLowerCase();
     // Public venue discovery resolves tenant context; existing slugs take precedence over IDs.
-    let venue = await VenueModel.findOne({
-      slug: normalizedIdentifier,
-      isDelete: false,
+    // Super-admin creates venues with deletedAt but without the legacy isDelete flag.
+    const notDeleted = {
+      $or: [{ isDelete: false }, { isDelete: { $exists: false } }],
       deletedAt: null,
-    });
+    };
+    let venue = await VenueModel.findOne({ slug: normalizedIdentifier, ...notDeleted });
     if (!venue && objectIdSchema.safeParse(normalizedIdentifier).success) {
       venue = await VenueModel.findOne({
         _id: normalizedIdentifier,
-        isDelete: false,
-        deletedAt: null,
+        ...notDeleted,
       });
     }
     if (!venue) {
