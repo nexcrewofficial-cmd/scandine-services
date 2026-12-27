@@ -35,6 +35,8 @@ export const updateStaffSchema = createStaffSchema.pick({
   hourlyRate: true,
 }).extend({
   customPermissions: z.array(z.string()),
+  password: z.preprocess(omitEmptyOptionalValue, z.string().min(6).optional()),
+  pinCode: z.preprocess(omitEmptyOptionalValue, createPinSchema().optional()),
   language: z.string().min(1, errorMessage.isRequired("Language")),
   theme: z.enum(["LIGHT", "DARK", "SYSTEM"], {
     errorMap: () => ({ message: errorMessage.invalidEnum("theme") }),

@@ -157,6 +157,16 @@ export class UserService {
     if (data.language !== undefined) user.language = data.language;
     if (data.theme !== undefined) user.theme = data.theme;
 
+    if (data.password || data.pinCode) {
+      const salt = await bcrypt.genSalt(10);
+      if (data.password) {
+        user.passwordHash = await bcrypt.hash(data.password, salt);
+      }
+      if (data.pinCode) {
+        user.pinCodeHash = await bcrypt.hash(data.pinCode, salt);
+      }
+    }
+
     try {
       await user.save();
     } catch (error) {

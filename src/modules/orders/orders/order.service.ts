@@ -7,7 +7,6 @@ import {
   errorMessage,
 } from "../../../shared/constants/messages.constant.js";
 import {
-  CreateOrderDTO,
   OrderStatus,
   PaymentStatus,
   PaymentMethod,
@@ -25,11 +24,12 @@ import { BillingService } from "../billing/billing.service.js";
 import type { BillingQuery } from "../billing/billing.interface.js";
 import type { BillingOrderResponse } from "../billing/billing.validation.js";
 import { calculateOrderFinancials, priceOrderItems } from "./order-pricing.service.js";
+import type { CreateOrderInput } from "./order.validation.js";
 
 export class OrderService {
   static async createOrder(
     venueId: string,
-    dto: CreateOrderDTO,
+    dto: CreateOrderInput & { customerUUID?: string },
   ): Promise<IOrderDocument | BillingOrderResponse> {
     const priced = await priceOrderItems(venueId, dto.items);
     if (await hasEnabledBillingConnection(venueId)) {

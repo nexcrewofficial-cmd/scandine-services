@@ -4749,9 +4749,12 @@
       },
       "post": {
         "summary": "Create a customer order",
-        "description": "Send name, countryCode and phoneNumber on the first order without Authorization to create a guest session. Empty authorization values and the literal placeholders null or undefined (with or without Bearer) are treated as absent for this route only. The returned data.sessionToken must be saved securely and sent as a Bearer token on subsequent orders and history requests. Actual invalid or non-customer tokens are rejected. Contact information is unverified. Local catalog prices and modifiers are resolved server-side. New guest sessions are not supported for billing-connected venues. Orders are rate limited per client IP.",
+        "description": "Send name, countryCode and phoneNumber on the first order without Authorization to create a guest session. Generate a cryptographically random UUID v4 Idempotency-Key once per intended order and reuse the same key and payload on retries; generate a new key for a separate intended order. Keep the key private: possession of the key and matching payload permits replay of an anonymous order and its guest session until the original session expiry. A completed retry returns the existing order; an in-progress or uncertain request returns 409 and must be reconciled before any new submission. Reservations do not expire automatically. Empty authorization values and the literal placeholders null or undefined (with or without Bearer) are treated as absent for this route only. The returned data.sessionToken must be saved securely and sent as a Bearer token on subsequent orders and history requests. Actual invalid or non-customer tokens are rejected. Contact information is unverified. Local catalog prices and modifiers are resolved server-side. New guest sessions are not supported for billing-connected venues. Orders are rate limited per client IP.",
         "tags": ["Orders"],
         "security": [{ "VenueIdHeader": [] }, { "VenueIdHeader": [], "BearerAuth": [] }],
+        "parameters": [
+          { "name": "Idempotency-Key", "in": "header", "required": true, "description": "Private, cryptographically random UUID v4. Reuse only for retries of the same order and payload.", "schema": { "type": "string", "format": "uuid", "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$" } }
+        ],
         "requestBody": {
           "required": true,
           "content": { "application/json": { "schema": {
@@ -4779,8 +4782,9 @@
         },
         "responses": {
           "201": { "description": "Order created. data contains the order; on a new session it additionally contains sessionToken." },
-          "400": { "description": "Invalid order or missing guest contact details" },
+          "400": { "description": "Missing or invalid Idempotency-Key, invalid order, or missing guest contact details" },
           "401": { "description": "Invalid or expired customer session token" },
+          "409": { "description": "Key reused for a different payload, or the original request is still processing or requires reconciliation" },
           "429": { "description": "Order rate limit exceeded" },
           "501": { "description": "New guest order history is not supported for this billing-connected venue" }
         }

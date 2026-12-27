@@ -3,7 +3,7 @@ import { IOrderItem, IOrderFinancials } from '@scan-and-dine/shared-types';
 export class OrderUtils {
   static generateOrderNumber(): string {
     const random = Math.floor(100 + Math.random() * 900);
-    return `#${random}`;
+    return `${random}`;
   }
 
   static calculateFinancials(

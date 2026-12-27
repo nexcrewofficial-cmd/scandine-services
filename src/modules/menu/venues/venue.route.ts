@@ -10,13 +10,13 @@ const router = Router();
 router.get("/:venueSlug", validateRequest({ params: publicVenueParamsSchema }), VenueController.getPublicVenue);
 router.get("/public/:venueSlug", validateRequest({ params: publicVenueParamsSchema }), VenueController.getPublicVenue);
 
-// Waiters may read venue settings; updates stay admin/manager-only.
+// Waiters and kitchen staff may read venue settings; updates stay admin/manager-only.
 router.use(authenticateJwt);
 router.use(requireVenueId);
 
 router.get(
   "/",
-  requireRole(UserRole.VENUE_ADMIN, UserRole.MANAGER, UserRole.WAITER),
+  requireRole(UserRole.VENUE_ADMIN, UserRole.MANAGER, UserRole.WAITER, UserRole.KITCHEN_STAFF),
   VenueController.getSettings,
 );
 router.use(requireRole(UserRole.VENUE_ADMIN, UserRole.MANAGER));

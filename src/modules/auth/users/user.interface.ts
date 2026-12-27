@@ -63,4 +63,7 @@ export interface StaffDetailResponse extends StaffCreationResponse {
 export type UpdateStaffInput = Partial<Pick<IUser,
   "firstName" | "lastName" | "email" | "phoneNumber" | "gender" | "role" |
   "customPermissions" | "employmentType" | "hourlyRate" | "language" | "theme"
->>;
+>> & {
+  password?: string;
+  pinCode?: string;
+};

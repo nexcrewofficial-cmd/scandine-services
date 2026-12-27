@@ -65,6 +65,9 @@ export const errorMessage = {
   billingRejected: "Billing server rejected the request",
   billingSettlementConfirmation: "Confirm settlement explicitly before marking bills paid",
   billingOrderLocked: "Settled orders cannot be changed and only new unpaid orders can be edited",
+  orderRequestInProgress: "This order request is being processed or needs reconciliation. Check order history before retrying.",
+  orderRequestKeyConflict: "This idempotency key was already used for a different order request",
+  orderIdempotencyKeyInvalid: "Idempotency-Key must be a randomly generated UUID v4",
 } as const;
 
 export const successMessage = {

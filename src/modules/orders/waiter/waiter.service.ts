@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { calculateOrderFinancials, priceOrderItems } from "../orders/order-pricing.service.js";
 import { OrderModel, IOrderDocument } from "../orders/order.model.js";
+import { nextOrderSequence } from "../orders/order-counter.model.js";
 import { CartModel } from "../cart/cart.model.js";
 import { TransactionModel } from "../transactions/transaction.model.js";
 import { UserModel, IUserDocument } from "../../auth/users/user.model.js";
@@ -203,12 +204,21 @@ export class WaiterService {
     const orderItems = priced.items;
     const financials = calculateOrderFinancials(orderItems, priced.rates);
 
-    // Daily resetting order number
-    const dailyCount = await OrderModel.countDocuments({
-      venueId,
-      createdAt: { $gte: new Date(new Date().setHours(0, 0, 0, 0)) },
+    // Atomic monotonic waiter order number (prevents duplicate #W-001 across active orders/days)
+    const seq = await nextOrderSequence(venueId, "waiter", async () => {
+      const existing = await OrderModel.find({ venueId, orderNumber: /^W-\d+$/ })
+        .select("orderNumber")
+        .lean();
+      let maxNum = 0;
+      for (const row of existing) {
+        const parsed = parseInt(row.orderNumber.replace(/^W-/, ""), 10);
+        if (!Number.isNaN(parsed) && parsed > maxNum) {
+          maxNum = parsed;
+        }
+      }
+      return maxNum;
     });
-    const orderNumber = `W-${String(dailyCount + 1).padStart(3, '0')}`;
+    const orderNumber = `W-${String(seq).padStart(3, "0")}`;
 
     const order = await OrderModel.create({
       venueId,

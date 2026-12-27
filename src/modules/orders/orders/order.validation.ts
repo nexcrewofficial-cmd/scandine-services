@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import { errorMessage } from '../../../shared/constants/messages.constant.js';
+
+export const orderIdempotencyKeySchema = z.string({ required_error: errorMessage.orderIdempotencyKeyInvalid }).regex(
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+  errorMessage.orderIdempotencyKeyInvalid,
+);
 
 export const orderSelectionSchema = z.object({
   menuItemId: z.string().regex(/^[0-9a-fA-F]{24}$/),
@@ -21,6 +27,8 @@ export const createOrderSchema = z.object({
   notes: z.string().max(1000).optional(),
   items: z.array(orderSelectionSchema).min(1).max(100),
 });
+
+export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
 export const updateOrderStatusSchema = z.object({
   status: z.enum(['PREPARING', 'READY', 'SERVED']),

@@ -2,34 +2,17 @@ import { Request, Response } from "express";
 import { OrderService } from "./order.service.js";
 import { publishEvent, EventChannels } from "@scan-and-dine/event-bus";
 import { asyncHandler, responseUtils, successMessage } from "../../../shared/middlewares/index.js";
-import { CustomerService } from "../../auth/customers/customer.service.js";
-import { AppError, errorMessage } from "../../../shared/constants/messages.constant.js";
-import { hasEnabledBillingConnection } from "../billing/billing.config.js";
-import { BillingService } from "../billing/billing.service.js";
+import { OrderIdempotencyService } from "./order-idempotency.service.js";
 
 export class OrderController {
   static createOrder = asyncHandler(async (req: Request, res: Response) => {
     const venueId = req.venueId!;
-    let sessionToken: string | undefined;
-    let customerUUID = req.customerUUID;
-    if (!customerUUID) {
-      if (!req.body.name || !req.body.countryCode || !req.body.phoneNumber) {
-        throw AppError.badRequest(errorMessage.isRequired("Name, country code and phone number"));
-      }
-      if (await hasEnabledBillingConnection(venueId)) {
-        return BillingService.unsupportedOperation("guest order history");
-      }
-      const session = await CustomerService.registerOrGetDevice(req.body.phoneNumber, req.body.countryCode, req.body.name);
-      customerUUID = session.deviceUUID;
-      sessionToken = session.sessionToken;
-    }
-    const data = await OrderService.createOrder(venueId, {
-      ...req.body,
-      customerUUID,
-    });
+    const { order, sessionToken } = await OrderIdempotencyService.createOrder(
+      venueId, req.body, req.customerUUID, req.get("Idempotency-Key"),
+    );
     res.setHeader("Cache-Control", "no-store");
     return responseUtils.success(res, {
-      data: sessionToken && "toObject" in data ? { ...data.toObject(), sessionToken } : data,
+      data: sessionToken && "toObject" in order ? { ...order.toObject(), sessionToken } : order,
       message: successMessage.orderCreated,
       status: 201,
     });
