@@ -2,6 +2,7 @@ import { Router } from "express";
 import { authenticateJwt } from "../../../shared/middlewares/auth.middleware.js";
 import { requireRole } from "../../../shared/middlewares/rbac.middleware.js";
 import { requireVenueId } from "../../../shared/middlewares/tenancy.middleware.js";
+import { requireFeatureFlag } from "../../../shared/middlewares/feature-flag.middleware.js";
 import { asyncHandler as errorWrapper } from "../../../shared/middlewares/async-handler.js";
 import { generateAPIError } from "../../../shared/middlewares/app-error.js";
 import { errorMessage } from "../../../shared/constants/messages.constant.js";
@@ -21,7 +22,7 @@ router.use(
 );
 const owner = requireRole(UserRole.VENUE_ADMIN);
 router.get("/connection", owner, BillingController.connection);
-router.put("/connection", owner, BillingController.saveConnection);
+router.put("/connection", owner, requireFeatureFlag("hasPOSIntegration"), BillingController.saveConnection);
 router.delete("/connection", owner, BillingController.disconnect);
 
 export const billingRouter = router;

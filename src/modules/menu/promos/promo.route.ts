@@ -2,13 +2,13 @@ import { createPromoSchema, updatePromoSchema } from "./promo.validation.js";
 import { idParamsSchema } from "../../../shared/validation/menu.validation.js";
 import { Router } from "express";
 import { PromoController } from "./promo.controller.js";
-import { authenticateJwt, requireVenueId, requireRole, validateRequest } from "@scan-and-dine/shared-middlewares";
+import { authenticateJwt, requireVenueId, requireFeatureFlag, requireRole, validateRequest } from "@scan-and-dine/shared-middlewares";
 import { UserRole } from "@scan-and-dine/shared-types";
 
 const router = Router();
 
 // Validation can be accessed by authenticated customer/waiter
-router.post("/validate", requireVenueId, PromoController.validate);
+router.post("/validate", requireVenueId, requireFeatureFlag("hasScanToOrder"), PromoController.validate);
 
 // Admin / Manager routes
 router.use(authenticateJwt);

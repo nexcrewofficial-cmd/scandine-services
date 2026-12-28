@@ -4607,6 +4607,7 @@
     "/api/v1/promos/validate": {
       "post": {
         "summary": "Validate and Calculate Discount",
+        "description": "Requires venue featureFlag `hasScanToOrder: true`. Returns HTTP 403 when disabled (Menu Card Only mode).",
         "tags": ["Promotions"],
         "security": [{ "VenueIdHeader": [] }],
         "requestBody": {
@@ -4625,32 +4626,37 @@
           }
         },
         "responses": {
-          "200": { "description": "Validation result and discount amount" }
+          "200": { "description": "Validation result and discount amount" },
+          "403": { "description": "Module locked: Feature \"hasScanToOrder\" is not enabled on this venue subscription plan." }
         }
       }
     },
     "/api/v1/cart": {
       "get": {
         "summary": "Get Active Guest Cart",
+        "description": "Requires venue featureFlag `hasScanToOrder: true`. Returns HTTP 403 when disabled (Menu Card Only mode).",
         "tags": ["Cart & Ordering"],
         "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "responses": {
-          "200": { "description": "Cart items and subtotal" }
+          "200": { "description": "Cart items and subtotal" },
+          "403": { "description": "Module locked: Feature \"hasScanToOrder\" is not enabled on this venue subscription plan." }
         }
       },
       "delete": {
         "summary": "Clear Guest Cart",
+        "description": "Requires venue featureFlag `hasScanToOrder: true`. Returns HTTP 403 when disabled (Menu Card Only mode).",
         "tags": ["Cart & Ordering"],
         "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "responses": {
-          "200": { "description": "Cart cleared" }
+          "200": { "description": "Cart cleared" },
+          "403": { "description": "Module locked: Feature \"hasScanToOrder\" is not enabled on this venue subscription plan." }
         }
       }
     },
     "/api/v1/cart/items": {
       "post": {
         "summary": "Add Item to Cart",
-        "description": "Prices and modifier charges are resolved from the venue catalog. Different selections and instructions remain separate cart lines.",
+        "description": "Requires venue featureFlag `hasScanToOrder: true`. Prices and modifier charges are resolved from the venue catalog. Different selections and instructions remain separate cart lines.",
         "tags": ["Cart & Ordering"],
         "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "requestBody": {
@@ -4669,14 +4675,15 @@
           }
         },
         "responses": {
-          "200": { "description": "Cart updated" }
+          "200": { "description": "Cart updated" },
+          "403": { "description": "Module locked: Feature \"hasScanToOrder\" is not enabled on this venue subscription plan." }
         }
       }
     },
     "/api/v1/checkout/cash": {
       "post": {
         "summary": "Submit Order as Pay-Later / Cash at Counter",
-        "description": "Available products and modifier selections are repriced at checkout. Tax uses the venue rate and any product override.",
+        "description": "Requires venue featureFlag `hasScanToOrder: true`. Available products and modifier selections are repriced at checkout. Tax uses the venue rate and any product override.",
         "tags": ["Cart & Ordering"],
         "security": [{ "VenueIdHeader": [], "DeviceUUIDHeader": [] }],
         "requestBody": {
@@ -4693,7 +4700,8 @@
           }
         },
         "responses": {
-          "201": { "description": "Order submitted to kitchen" }
+          "201": { "description": "Order submitted to kitchen" },
+          "403": { "description": "Module locked: Feature \"hasScanToOrder\" is not enabled on this venue subscription plan." }
         }
       }
     },
@@ -4784,6 +4792,7 @@
           "201": { "description": "Order created. data contains the order; on a new session it additionally contains sessionToken." },
           "400": { "description": "Missing or invalid Idempotency-Key, invalid order, or missing guest contact details" },
           "401": { "description": "Invalid or expired customer session token" },
+          "403": { "description": "Module locked: Feature \"hasScanToOrder\" is not enabled on this venue subscription plan." },
           "409": { "description": "Key reused for a different payload, or the original request is still processing or requires reconciliation" },
           "429": { "description": "Order rate limit exceeded" },
           "501": { "description": "New guest order history is not supported for this billing-connected venue" }
@@ -4793,12 +4802,13 @@
     "/api/v1/orders/history": {
       "get": {
         "summary": "Get guest order history",
-        "description": "Returns at most the 100 most recent live and archived orders for the specified venue and verified customer session. totalCount includes all matching orders. New session tokens expire according to CUSTOMER_SESSION_EXPIRES_IN (30 days by default); existing token expirations are unchanged. Billing-connected venues are not supported.",
+        "description": "Requires venue featureFlag `hasScanToOrder: true`. Returns at most the 100 most recent live and archived orders for the specified venue and verified customer session. totalCount includes all matching orders. New session tokens expire according to CUSTOMER_SESSION_EXPIRES_IN (30 days by default); existing token expirations are unchanged. Billing-connected venues are not supported.",
         "tags": ["Orders"],
         "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "responses": {
           "200": { "description": "data contains orders and totalCount" },
           "401": { "description": "Missing, invalid or expired customer session token" },
+          "403": { "description": "Module locked: Feature \"hasScanToOrder\" is not enabled on this venue subscription plan." },
           "501": { "description": "Guest order history is not supported for this billing-connected venue" }
         }
       }
@@ -4806,11 +4816,13 @@
     "/api/v1/orders/{id}": {
       "get": {
         "summary": "Get Order By ID",
+        "description": "Requires venue featureFlag `hasScanToOrder: true`.",
         "tags": ["Orders"],
         "security": [{ "VenueIdHeader": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": {
-          "200": { "description": "Order details" }
+          "200": { "description": "Order details" },
+          "403": { "description": "Module locked: Feature \"hasScanToOrder\" is not enabled on this venue subscription plan." }
         }
       }
     },
@@ -4844,6 +4856,7 @@
     "/api/v1/orders/call-waiter": {
       "post": {
         "summary": "Call Waiter Alert from Table",
+        "description": "Requires venue featureFlag `hasWaiterApp: true`. Returns HTTP 403 when disabled.",
         "tags": ["Orders"],
         "security": [{ "VenueIdHeader": [] }],
         "requestBody": {
@@ -4862,7 +4875,8 @@
           }
         },
         "responses": {
-          "200": { "description": "Alert dispatched to floor staff devices" }
+          "200": { "description": "Alert dispatched to floor staff devices" },
+          "403": { "description": "Module locked: Feature \"hasWaiterApp\" is not enabled on this venue subscription plan." }
         }
       }
     },

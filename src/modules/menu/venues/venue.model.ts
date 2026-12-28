@@ -55,6 +55,7 @@ const VenueSchema = new Schema<IVenueDocument>(
       hasWaiterApp: { type: Boolean, default: true },
       hasKDS: { type: Boolean, default: true },
       hasPOSIntegration: { type: Boolean, default: false },
+      hasMiniPOS: { type: Boolean, default: true },
     },
     subscriptionTier: {
       type: String,
