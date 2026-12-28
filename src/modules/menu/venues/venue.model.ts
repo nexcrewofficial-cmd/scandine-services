@@ -68,7 +68,7 @@ const VenueSchema = new Schema<IVenueDocument>(
     },
     settings: {
       taxRate: { type: Number, default: 5 }, // Default 5%
-      currency: { type: String, default: 'USD' },
+      currency: { type: String, default: 'INR' },
       autoAcceptOrders: { type: Boolean, default: true },
       allowCashPayments: { type: Boolean, default: true },
       geofenceRadiusMeters: { type: Number, default: 200 },

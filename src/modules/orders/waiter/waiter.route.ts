@@ -3,6 +3,8 @@ import { WaiterController } from './waiter.controller.js';
 import {
   authenticateJwt,
   requireVenueId,
+  requireActiveSubscription,
+  requireFeatureFlag,
   requireRole,
   validateBody,
 } from '../../../shared/middlewares/index.js';
@@ -18,6 +20,8 @@ const router = Router();
 
 router.use(authenticateJwt);
 router.use(requireVenueId);
+router.use(requireActiveSubscription);
+router.use(requireFeatureFlag('hasWaiterApp'));
 router.use(requireRole(UserRole.WAITER, UserRole.MANAGER, UserRole.VENUE_ADMIN));
 
 // Live floor map & menu

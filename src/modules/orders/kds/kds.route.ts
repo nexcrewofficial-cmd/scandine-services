@@ -3,6 +3,8 @@ import { KDSController } from "./kds.controller.js";
 import {
   authenticateJwt,
   requireVenueId,
+  requireActiveSubscription,
+  requireFeatureFlag,
   requireRole,
   validateBody,
 } from "../../../shared/middlewares/index.js";
@@ -17,6 +19,8 @@ const router = Router();
 
 router.use(authenticateJwt);
 router.use(requireVenueId);
+router.use(requireActiveSubscription);
+router.use(requireFeatureFlag("hasKDS"));
 router.use(
   requireRole(UserRole.KITCHEN_STAFF, UserRole.VENUE_ADMIN, UserRole.MANAGER),
 );

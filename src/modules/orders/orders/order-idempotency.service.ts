@@ -56,6 +56,9 @@ export class OrderIdempotencyService {
     if (!customerUUID && (!input.name || !input.countryCode || !input.phoneNumber)) {
       throw AppError.badRequest(errorMessage.isRequired("Name, country code and phone number"));
     }
+    if (!customerUUID && await hasEnabledBillingConnection(venueId)) {
+      return BillingService.unsupportedOperation("guest order history");
+    }
     // UUID v4 keys have high entropy. The stable hash continues to identify reservations
     // if the signing secret is rotated, avoiding duplicate writes across rotation.
     const recordId = createHash("sha256").update(JSON.stringify([venueId, key])).digest("hex");
@@ -71,7 +74,6 @@ export class OrderIdempotencyService {
     // already exist. A repeated key is held for reconciliation instead of creating another order.
     let sessionToken: string | undefined;
     if (!customerUUID) {
-      if (await hasEnabledBillingConnection(venueId)) return BillingService.unsupportedOperation("guest order history");
       const session = await CustomerService.registerOrGetDevice(input.phoneNumber, input.countryCode, input.name);
       customerUUID = session.deviceUUID;
       sessionToken = session.sessionToken;

@@ -58,15 +58,32 @@ export async function priceOrderItems(venueId: string, input: unknown): Promise<
       const group = product.modifierGroups?.find((entry) => entry.name === choice.groupName);
       const option = group?.options.find((entry) => entry.name === choice.optionName);
       const key = JSON.stringify([choice.groupName, choice.optionName]);
-      if (!option || seen.has(key)) throw AppError.badRequest(errorMessage.invalid("Modifier selection"));
+      if (!option) {
+        throw AppError.badRequest(
+          `Invalid modifier option "${choice.optionName}" for group "${choice.groupName}" on "${product.name}"`
+        );
+      }
+      if (seen.has(key)) {
+        throw AppError.badRequest(
+          `Duplicate modifier option "${choice.optionName}" for group "${choice.groupName}" on "${product.name}"`
+        );
+      }
       seen.add(key);
       return { groupName: group!.name, optionName: option.name, extraPrice: option.extraPrice ?? 0 };
     });
     for (const group of product.modifierGroups ?? []) {
       const count = modifiersSelected.filter((choice) => choice.groupName === group.name).length;
       const min = Math.max(group.required ? 1 : 0, group.minSelections ?? 0);
-      if (count < min || count > (group.maxSelections ?? 1)) {
-        throw AppError.badRequest(errorMessage.invalid("Modifier selection"));
+      const max = group.maxSelections ?? 1;
+      if (count < min) {
+        throw AppError.badRequest(
+          `Modifier group "${group.name}" on "${product.name}" requires at least ${min} selection(s)`
+        );
+      }
+      if (count > max) {
+        throw AppError.badRequest(
+          `Modifier group "${group.name}" on "${product.name}" allows at most ${max} selection(s)`
+        );
       }
     }
     rates.push(product.taxOverride ?? venue.settings?.taxRate ?? 5);
