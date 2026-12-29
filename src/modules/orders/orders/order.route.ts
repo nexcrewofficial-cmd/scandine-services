@@ -9,7 +9,7 @@ import { limitGuestOrders } from './guest-order-limit.js';
 const router = Router();
 
 // Call Waiter button from Customer App
-router.post('/call-waiter', requireVenueId, requireFeatureFlag('hasWaiterApp'), OrderController.callWaiter);
+router.post('/call-waiter', requireVenueId, requireFeatureFlag('hasCallWaiter'), OrderController.callWaiter);
 
 // Customer creating/viewing orders
 router.post('/', requireVenueId, requireFeatureFlag('hasScanToOrder'), optionalCustomerDevice, limitGuestOrders, validateBody(createOrderSchema), OrderController.createOrder);

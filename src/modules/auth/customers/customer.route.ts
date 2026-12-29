@@ -7,6 +7,7 @@ import { registerDeviceSchema } from './customer.validation.js';
 const router = Router();
 
 router.post('/device', validateBody(registerDeviceSchema), CustomerController.registerDevice);
-router.get('/favorites', requireCustomerDevice, CustomerController.getFavorites);
+// Temporarily disabled (wishlist/favorites removed for now — kept for future use).
+// router.get('/favorites', requireCustomerDevice, CustomerController.getFavorites);
 
 export const customerAuthRouter = router;

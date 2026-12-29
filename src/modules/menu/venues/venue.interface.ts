@@ -28,6 +28,9 @@ export interface IFeatureFlags {
   hasKDS: boolean;
   hasPOSIntegration: boolean;
   hasMiniPOS: boolean;
+  hasPromos: boolean;
+  hasInventory: boolean;
+  hasCallWaiter: boolean;
 }
 
 export interface IVenueHeroBanner {

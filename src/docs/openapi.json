@@ -4607,7 +4607,7 @@
     "/api/v1/promos/validate": {
       "post": {
         "summary": "Validate and Calculate Discount",
-        "description": "Requires venue featureFlag `hasScanToOrder: true`. Returns HTTP 403 when disabled (Menu Card Only mode).",
+        "description": "Requires venue featureFlags `hasScanToOrder: true` and `hasPromos: true`. Returns HTTP 403 when disabled.",
         "tags": ["Promotions"],
         "security": [{ "VenueIdHeader": [] }],
         "requestBody": {
@@ -4627,7 +4627,7 @@
         },
         "responses": {
           "200": { "description": "Validation result and discount amount" },
-          "403": { "description": "Module locked: Feature \"hasScanToOrder\" is not enabled on this venue subscription plan." }
+          "403": { "description": "Module locked: Feature \"hasScanToOrder\" or \"hasPromos\" is not enabled on this venue subscription plan." }
         }
       }
     },
@@ -4685,7 +4685,7 @@
         "summary": "Submit Order as Pay-Later / Cash at Counter",
         "description": "Requires venue featureFlag `hasScanToOrder: true`. Available products and modifier selections are repriced at checkout. Tax uses the venue rate and any product override.",
         "tags": ["Cart & Ordering"],
-        "security": [{ "VenueIdHeader": [], "DeviceUUIDHeader": [] }],
+        "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "requestBody": {
           "required": true,
           "content": {
@@ -4818,7 +4818,7 @@
         "summary": "Get Order By ID",
         "description": "Requires venue featureFlag `hasScanToOrder: true`.",
         "tags": ["Orders"],
-        "security": [{ "VenueIdHeader": [] }],
+        "security": [{ "VenueIdHeader": [], "BearerAuth": [] }],
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": {
           "200": { "description": "Order details" },
@@ -4856,7 +4856,7 @@
     "/api/v1/orders/call-waiter": {
       "post": {
         "summary": "Call Waiter Alert from Table",
-        "description": "Requires venue featureFlag `hasWaiterApp: true`. Returns HTTP 403 when disabled.",
+        "description": "Requires venue featureFlag `hasCallWaiter: true`. Returns HTTP 403 when disabled.",
         "tags": ["Orders"],
         "security": [{ "VenueIdHeader": [] }],
         "requestBody": {
@@ -4876,7 +4876,7 @@
         },
         "responses": {
           "200": { "description": "Alert dispatched to floor staff devices" },
-          "403": { "description": "Module locked: Feature \"hasWaiterApp\" is not enabled on this venue subscription plan." }
+          "403": { "description": "Module locked: Feature \"hasCallWaiter\" is not enabled on this venue subscription plan." }
         }
       }
     },

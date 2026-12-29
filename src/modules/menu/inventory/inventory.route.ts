@@ -2,7 +2,7 @@ import { createInventorySchema, updateInventorySchema } from "./inventory.valida
 import { idParamsSchema } from "../../../shared/validation/menu.validation.js";
 import { Router } from "express";
 import { InventoryController } from "./inventory.controller.js";
-import { authenticateJwt, requireVenueId, requireRole, validateRequest } from "@scan-and-dine/shared-middlewares";
+import { authenticateJwt, requireVenueId, requireFeatureFlag, requireRole, validateRequest } from "@scan-and-dine/shared-middlewares";
 import { UserRole } from "@scan-and-dine/shared-types";
 
 const router = Router();
@@ -10,6 +10,7 @@ const router = Router();
 router.use(authenticateJwt);
 router.use(requireVenueId);
 router.use(requireRole(UserRole.VENUE_ADMIN, UserRole.MANAGER));
+router.use(requireFeatureFlag("hasInventory"));
 
 router.get("/", InventoryController.list);
 router.get("/:id", InventoryController.getById);
