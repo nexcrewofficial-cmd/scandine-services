@@ -16,6 +16,7 @@ export interface KDSTicketSummary {
   tableNumber?: string;
   orderType: string;
   status: OrderStatus;
+  version?: number;
   elapsedMinutes: number;
   slaColor: 'GREEN' | 'YELLOW' | 'FLASHING_RED';
   placedAt?: string;

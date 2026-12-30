@@ -122,6 +122,7 @@ export class KDSService {
         tableNumber: order.tableNumber,
         orderType: order.orderType,
         status: order.status,
+        version: order.version,
         elapsedMinutes,
         slaColor,
         placedAt: order.timing.placedAt?.toISOString(),
