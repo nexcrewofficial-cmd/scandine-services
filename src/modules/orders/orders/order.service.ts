@@ -131,7 +131,18 @@ export class OrderService {
     );
 
     if (!order) {
-      throw AppError.conflict(errorMessage.concurrencyConflict);
+      const existing = await OrderModel.findOne({ _id: orderId, venueId, deletedAt: null })
+        .select("status version")
+        .lean();
+      if (!existing) {
+        throw AppError.notFound(errorMessage.notFound("Order"));
+      }
+      throw AppError.conflict(errorMessage.concurrencyConflict, {
+        currentStatus: existing.status,
+        currentVersion: existing.version,
+        receivedVersion: currentVersion,
+        expectedPreviousStatus: previous[nextStatus],
+      });
     }
 
     // Emit event across Redis bus
